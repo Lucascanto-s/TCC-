@@ -650,13 +650,6 @@ def pagina_perguntas(dataframe: pd.DataFrame) -> None:
         return
 
     principal = resumo.loc[resumo["quantidade"].idxmax()]
-    colunas = st.columns([1, 2, 1])
-    with colunas[0]:
-        kpi("Respondentes", str(n), COLORS["blue"])
-    with colunas[1]:
-        kpi("Resposta mais escolhida", principal["resposta"], COLORS["purple"], texto=True)
-    with colunas[2]:
-        kpi("Escolheram essa resposta", pct(principal["percentual"]), COLORS["green"])
 
     tipos = ["Barras horizontais", "Barras verticais"] + ([] if multipla else ["Rosca"])
     tipo = st.radio("Tipo de gráfico", tipos, horizontal=True, key=f"tipo_{escolhida}")
@@ -770,15 +763,6 @@ def comparar_abas(caminho: str, modificado_em: float, versao: int = VERSAO_DADOS
 def pagina_tratamento(dataframe: pd.DataFrame) -> None:
     cabecalho("Seção 5.1", "Tratamento dos dados", "Correção de inconsistências, padronização das categorias de resposta e criação de colunas complementares para as análises.")
     n = len(dataframe)
-    contagem_etapa = dataframe["etapa"].value_counts()
-    for coluna, (rotulo, valor, cor) in zip(st.columns(4), [
-        ("Respostas tratadas", str(n), COLORS["blue"]),
-        ("Escolas estaduais", str(dataframe["escola"].nunique()), COLORS["purple"]),
-        ("Ensino Fundamental (6º ao 9º ano)", str(contagem_etapa.get("Ensino Fundamental", 0)), COLORS["green"]),
-        ("Ensino Médio (1ª a 3ª série)", str(contagem_etapa.get("Ensino Médio", 0)), COLORS["orange"]),
-    ]):
-        with coluna:
-            kpi(rotulo, valor, cor)
 
     arquivo = Path(__file__).with_name("Total_master.xlsx")
     alteracoes = comparar_abas(str(arquivo), arquivo.stat().st_mtime, VERSAO_DADOS) if arquivo.exists() else []
@@ -854,13 +838,9 @@ def pagina_secao_422(dataframe: pd.DataFrame) -> None:
     usuarios = base[(base["freq"] != "Não utilizo") & base["dep"].isin(CORES_PENSAMENTO)]
     figura, tabela = grafico_empilhado(usuarios, "freq", "dep", ORDEM_USO, CORES_PENSAMENTO, "Percepção de dependência, por frequência de uso", "Pergunta 1 × Pergunta 7 · exclui quem não utiliza IA")
     mostrar(figura)
-    figura_etapa, tabela_etapa = grafico_empilhado(base[base["dep"].isin(CORES_PENSAMENTO)], "etapa", "dep", ETAPAS, CORES_PENSAMENTO, "Percepção de dependência, por etapa de ensino", "Pergunta 7 × etapa", ROTULOS_ETAPA)
-    mostrar(figura_etapa)
-    frequentes = usuarios[indice_frequencia(usuarios["frequencia"]) >= 3]
-    apoio = (frequentes["dep"] == "Não, é só um apoio").mean() * 100 if len(frequentes) else 0
-    caixa("Leitura dos dados", f"Entre quem usa IA 3 ou mais vezes por semana, <b>{pct(apoio)}</b> afirmam que a IA é apenas um apoio aos estudos. Ainda assim, reconhecem algum grau de dependência (\"Sim\" ou \"Um pouco\") <b>{pct(dependencia['Ensino Médio'])}</b> dos estudantes do Ensino Médio e <b>{pct(dependencia['Ensino Fundamental'])}</b> dos do Ensino Fundamental.")
+    depende = {uso: usuarios.loc[usuarios["freq"] == uso, "dep"].isin(["Um pouco", "Sim, fico mais preguiçoso"]).mean() * 100 for uso in (ORDEM_USO[0], ORDEM_USO[-1])}
+    caixa("Leitura dos dados", f"Quanto maior o uso, maior a dependência percebida: reconhecem algum grau de dependência <b>{pct(depende[ORDEM_USO[0]])}</b> de quem usa IA sempre e <b>{pct(depende[ORDEM_USO[-1]])}</b> de quem usa raramente.")
     mostrar_tabela_cruzamento(tabela)
-    mostrar_tabela_cruzamento(tabela_etapa)
     rodape(dataframe)
 
 
@@ -900,21 +880,16 @@ def pagina_secao_533(dataframe: pd.DataFrame) -> None:
 def pagina_secao_423(dataframe: pd.DataFrame) -> None:
     cabecalho("Seção 5.4", "Reação dos professores × atividades com IA", "Cruzamento da reação dos professores ao uso de IA (pergunta 5) com a proposição de atividades que exigiam IA (pergunta 6).")
     base = base_cruzamentos(dataframe)
-    for coluna, (rotulo, valor, cor) in zip(st.columns(4), [
-        ("Professores proíbem e penalizam", pct(percentual_que_comeca(dataframe["reacao_professor"], "proibem")), COLORS["red"]),
-        ("Aceitam, sem copia e cola", pct(percentual_que_comeca(dataframe["reacao_professor"], "aceitam")), COLORS["blue"]),
-        ("Atividades com IA: raramente", pct(percentual_que_comeca(dataframe["atividade_ia"], "sim_raramente")), COLORS["orange"]),
-        ("Nunca tiveram atividade com IA", pct(percentual_que_comeca(dataframe["atividade_ia"], "nunca")), COLORS["charcoal"]),
+    proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
+    incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
+    for coluna, (rotulo, valor, cor) in zip(st.columns(2), [
+        ("Onde os professores proíbem: nunca ou só uma vez tiveram atividade com IA", pct(proibem.isin(["Nunca", "Raro (1 vez)"]).mean() * 100), COLORS["red"]),
+        ("Onde os professores incentivam: têm atividades com IA com frequência", pct((incentivam == "Sim, com frequência").mean() * 100), COLORS["blue"]),
     ]):
         with coluna:
             kpi(rotulo, valor, cor)
     figura, tabela = grafico_empilhado(base, "reacao", "ativ", ORDEM_REACAO, CORES_ATIVIDADE, "Atividades que exigiam IA, por reação dos professores", "Pergunta 5 × Pergunta 6 · percentual dentro de cada reação")
     mostrar(figura)
-    proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
-    incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
-    if len(proibem) and len(incentivam):
-        caixa("Leitura dos dados", f"Onde os professores <b>proíbem</b>, {pct(proibem.isin(['Nunca', 'Raro (1 vez)']).mean() * 100)} nunca ou só uma vez tiveram atividade com IA. "
-              f"Onde <b>incentivam</b>, {pct((incentivam == 'Sim, com frequência').mean() * 100)} têm essas atividades com frequência.")
     mostrar_tabela_cruzamento(tabela)
     rodape(dataframe)
 
