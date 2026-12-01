@@ -452,12 +452,9 @@ def pct(valor: float) -> str:
 # -----------------------------------------------------------------------------
 def cabecalho(secao: str, titulo_pagina: str, descricao: str = "", compacto: bool = False) -> None:
     if compacto:
-        st.markdown(f'<p class="aba-lead"><b>{titulo_pagina}</b>{" · " + descricao if descricao else ""}</p>', unsafe_allow_html=True)
         return
     st.markdown(f'<div class="eyebrow">{secao}</div>', unsafe_allow_html=True)
     st.title(titulo_pagina)
-    if descricao:
-        st.markdown(f'<p class="page-lead">{descricao}</p>', unsafe_allow_html=True)
 
 
 def kpi(rotulo: str, valor: str, cor: str = COLORS["blue"], texto: bool = False) -> None:
@@ -472,7 +469,7 @@ def caixa(titulo_caixa: str, conteudo: str, autores: bool = False) -> None:
 
 def rodape(dataframe: pd.DataFrame) -> None:
     periodo = f" em {PERIODO_COLETA}" if PERIODO_COLETA else ""
-    st.markdown(f'<div class="rodape">Fonte: questionário aplicado{periodo} a {len(dataframe)} estudantes de {dataframe["escola"].nunique()} escolas estaduais de Curitiba – PR. Elaboração dos autores. Resultados descritivos, sem relação de causa e efeito.</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="rodape">Fonte: questionário aplicado{periodo} a {len(dataframe)} estudantes de {dataframe["escola"].nunique()} escolas estaduais de Curitiba – PR. Elaboração dos autores (2026).</div>', unsafe_allow_html=True)
 
 
 def celular() -> bool:
@@ -684,8 +681,7 @@ def pagina_perguntas(dataframe: pd.DataFrame) -> None:
     filtrado = dataframe if filtro_escola == "Todas" else dataframe[dataframe["escola"] == filtro_escola]
     resumo, multipla = resumir_pergunta(filtrado, escolhida)
     n = len(filtrado)
-    recorte = "todas as instituições" if filtro_escola == "Todas" else nome_escola(filtro_escola)
-    st.markdown(f"<div class='pergunta'><div class='eyebrow'>Pergunta {escolhida[-1]}</div><h2>{PERGUNTAS[escolhida][3:]}</h2><p>{n} respondentes · {recorte} · {'múltipla escolha' if multipla else 'escolha única'}</p></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='pergunta'><div class='eyebrow'>Pergunta {escolhida[-1]}</div><h2>{PERGUNTAS[escolhida][3:]}</h2></div>", unsafe_allow_html=True)
     if resumo.empty:
         st.warning("Não há respostas para esta pergunta no recorte selecionado.")
         return
@@ -703,12 +699,10 @@ def pagina_perguntas(dataframe: pd.DataFrame) -> None:
     else:
         mostrar(grafico_barras(resumo, titulo, subtitulo))
 
-    caixa("Leitura dos dados", leitura_automatica(resumo, multipla))
     if INTERPRETACOES.get(escolhida):
         caixa("Interpretação dos autores", INTERPRETACOES[escolhida], autores=True)
     with st.expander("Tabela de dados"):
         st.dataframe(resumo[["completo", "quantidade", "percentual"]].rename(columns={"completo": "Resposta", "quantidade": "Quantidade", "percentual": "Percentual (%)"}), width="stretch", hide_index=True)
-    rodape(dataframe)
 
 
 def leitura_automatica(resumo: pd.DataFrame, multipla: bool) -> str:
@@ -767,7 +761,7 @@ def grafico_empilhado(base: pd.DataFrame, linha: str, coluna: str, ordem_linhas:
 
 
 def mostrar_tabela_cruzamento(tabela: pd.DataFrame) -> None:
-    with st.expander("Tabela do cruzamento (quantidades e percentuais na linha)"):
+    with st.expander("Ver tabela"):
         st.dataframe(tabela, width="stretch", hide_index=True)
 
 
@@ -847,12 +841,9 @@ def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     uso = {etapa: percentual_uso_frequente(base.loc[base["etapa"] == etapa, "frequencia"]) for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
         with coluna:
-            kpi(f"{etapa}: usam IA 3+ vezes por semana", pct(uso[etapa]), COLORS["purple"] if etapa == "Ensino Fundamental" else COLORS["blue"])
-    figura, tabela = grafico_empilhado(base, "etapa", "freq", ETAPAS, CORES_FREQUENCIA, "Frequência de uso de IA por etapa de ensino", "Pergunta 1 × etapa · percentual dentro de cada etapa", ROTULOS_ETAPA)
+            kpi(f"Uso frequente · {etapa.replace('Ensino ', '')}", pct(uso[etapa]), COLORS["purple"] if etapa == "Ensino Fundamental" else COLORS["blue"])
+    figura, tabela = grafico_empilhado(base, "etapa", "freq", ETAPAS, CORES_FREQUENCIA, "O Ensino Médio usa IA com mais frequência", "Q1 × etapa de ensino", ROTULOS_ETAPA)
     mostrar(figura)
-    nao_constante = {etapa: (classe_frequencia(base.loc[base["etapa"] == etapa, "frequencia"]) == CLASSES_FREQUENCIA[1]).mean() * 100 for etapa in ETAPAS}
-    caixa("Leitura dos dados", f"O uso constante (\"Sempre\" ou \"Frequentemente\") aparece em <b>{pct(uso['Ensino Médio'])}</b> dos estudantes do Ensino Médio e em <b>{pct(uso['Ensino Fundamental'])}</b> dos do Ensino Fundamental. "
-          f"O uso não constante no Fundamental (<b>{pct(nao_constante['Ensino Fundamental'])}</b>) é quase o dobro do Médio ({pct(nao_constante['Ensino Médio'])}).")
     mostrar_tabela_cruzamento(tabela)
     if not compacto:
         rodape(dataframe)
@@ -862,13 +853,9 @@ def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3.1", "Frequência de uso × finalidade principal", "Cruzamento da rotina de uso de IA (pergunta 1) com a principal finalidade em atividades escolares (pergunta 3).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     usuarios = base[base["freq"] != "Não utilizo"]
-    figura, tabela = grafico_empilhado(usuarios, "freq", "fin", ORDEM_USO, CORES_FINALIDADE, "Finalidade principal, por frequência de uso", f"Pergunta 1 × Pergunta 3 · exclui quem não utiliza IA (n = {len(usuarios)})")
-    mostrar(figura)
-    frequentes = usuarios[indice_frequencia(usuarios["frequencia"]) >= 3]
-    ranking = frequentes["fin"].value_counts()
     geral = usuarios["fin"].value_counts()
-    if len(ranking) >= 2:
-        caixa("Leitura dos dados", f"“{geral.index[0]}” é a finalidade com maior percentual entre os que usam IA ({pct(geral.iloc[0] / len(usuarios) * 100)}). Entre quem usa 3 ou mais vezes por semana (n = {len(frequentes)}), lidera “{ranking.index[0]}” (<b>{pct(ranking.iloc[0] / len(frequentes) * 100)}</b>), seguida de “{ranking.index[1]}” ({pct(ranking.iloc[1] / len(frequentes) * 100)}).")
+    figura, tabela = grafico_empilhado(usuarios, "freq", "fin", ORDEM_USO, CORES_FINALIDADE, f"“{geral.index[0]}” é a finalidade mais citada", f"Q1 × Q3 · quem usa IA (n = {len(usuarios)})")
+    mostrar(figura)
     mostrar_tabela_cruzamento(tabela)
     if not compacto:
         rodape(dataframe)
@@ -880,12 +867,10 @@ def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     dependencia = {etapa: percentual_que_comeca(base.loc[base["etapa"] == etapa, "pensamento"], "sim", "um_pouco") for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
         with coluna:
-            kpi(f"{etapa}: reconhecem algum grau de dependência", pct(dependencia[etapa]), COLORS["orange"])
+            kpi(f"Reconhecem dependência · {etapa.replace('Ensino ', '')}", pct(dependencia[etapa]), COLORS["orange"])
     usuarios = base[(base["freq"] != "Não utilizo") & base["dep"].isin(CORES_PENSAMENTO)]
-    figura, tabela = grafico_empilhado(usuarios, "freq", "dep", ORDEM_USO, CORES_PENSAMENTO, "Percepção de dependência, por frequência de uso", "Pergunta 1 × Pergunta 7 · exclui quem não utiliza IA")
+    figura, tabela = grafico_empilhado(usuarios, "freq", "dep", ORDEM_USO, CORES_PENSAMENTO, "Quanto mais usam IA, mais reconhecem dependência", f"Q1 × Q7 · quem usa IA (n = {len(usuarios)})")
     mostrar(figura)
-    depende = {uso: usuarios.loc[usuarios["freq"] == uso, "dep"].isin(["Um pouco", "Sim, fico mais preguiçoso"]).mean() * 100 for uso in (ORDEM_USO[0], ORDEM_USO[-1])}
-    caixa("Leitura dos dados", f"Quanto maior o uso, maior a dependência percebida: reconhecem algum grau de dependência <b>{pct(depende[ORDEM_USO[0]])}</b> de quem usa IA sempre e <b>{pct(depende[ORDEM_USO[-1]])}</b> de quem usa raramente.")
     mostrar_tabela_cruzamento(tabela)
     if not compacto:
         rodape(dataframe)
@@ -907,20 +892,15 @@ def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
                            marker=dict(size=11), text=[pct(valor) for valor in valores], textposition="top center", textfont=dict(size=15, color=CORES_CLASSE[classe]),
                            hovertemplate=f"<b>{classe}</b><br>%{{x}}<br>%{{y:.1f}}%<extra></extra>")
     figura.update_yaxes(range=[0, 100], ticksuffix="%", title="Percentual na faixa etária", showgrid=True)
-    figura.update_layout(title=titulo_grafico("Tendência de uso frequente e não frequente de IA, por idade", "Percentual dentro de cada faixa etária"),
+    inicio, fim = faixas[0], faixas[-1]
+    figura.update_layout(title=titulo_grafico(f"Uso frequente sobe de {pct(percentuais.loc[inicio, CLASSES_FREQUENCIA[0]])} ({inicio}) para {pct(percentuais.loc[fim, CLASSES_FREQUENCIA[0]])} ({fim})", "Q1 × faixa etária estimada pelo ano escolar"),
                          legend=dict(orientation="h", y=-.2, x=0))
     mostrar(apply_layout(figura, 500))
-    constante = percentuais.get(CLASSES_FREQUENCIA[0], pd.Series(dtype=float))
-    nao_constante = percentuais.get(CLASSES_FREQUENCIA[1], pd.Series(dtype=float))
-    if len(faixas) >= 2:
-        caixa("Leitura dos dados", f"O uso constante ou frequente passa de <b>{pct(constante[faixas[0]])}</b> entre os estudantes de {faixas[0]} para <b>{pct(constante[faixas[-1]])}</b> entre os de {faixas[-1]}. "
-              f"Em sentido contrário, o uso não constante cai de <b>{pct(nao_constante[faixas[0]])}</b> para <b>{pct(nao_constante[faixas[-1]])}</b>. Os estudantes mais velhos da amostra tendem a usar IA com mais frequência, mas os dados não permitem afirmar que a idade seja a causa.")
     tabela = contagem.loc[faixas].copy()
     for classe in tabela.columns:
         tabela[f"{classe} (%)"] = percentuais.loc[faixas, classe].round(2)
     tabela.insert(0, "Total", contagem.loc[faixas].sum(axis=1))
     mostrar_tabela_cruzamento(tabela.reset_index().rename(columns={"faixa": "Faixa etária"}))
-    st.caption("Faixa etária estimada a partir do ano escolar.")
     if not compacto:
         rodape(dataframe)
 
@@ -931,12 +911,12 @@ def pagina_secao_423(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
     incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
     for coluna, (rotulo, valor, cor) in zip(st.columns(2), [
-        ("Onde os professores proíbem: nunca ou só uma vez tiveram atividade com IA", pct(proibem.isin(["Nunca", "Raro (1 vez)"]).mean() * 100), COLORS["red"]),
-        ("Onde os professores incentivam: têm atividades com IA com frequência", pct((incentivam == "Sim, com frequência").mean() * 100), COLORS["blue"]),
+        ("Proíbem → nunca ou 1 vez tiveram atividade com IA", pct(proibem.isin(["Nunca", "Raro (1 vez)"]).mean() * 100), COLORS["red"]),
+        ("Incentivam → atividades com IA com frequência", pct((incentivam == "Sim, com frequência").mean() * 100), COLORS["blue"]),
     ]):
         with coluna:
             kpi(rotulo, valor, cor)
-    figura, tabela = grafico_empilhado(base, "reacao", "ativ", ORDEM_REACAO, CORES_ATIVIDADE, "Atividades que exigiam IA, por reação dos professores", "Pergunta 5 × Pergunta 6 · percentual dentro de cada reação")
+    figura, tabela = grafico_empilhado(base, "reacao", "ativ", ORDEM_REACAO, CORES_ATIVIDADE, "Onde a IA é proibida, quase não há atividades com IA", "Q5 × Q6")
     mostrar(figura)
     mostrar_tabela_cruzamento(tabela)
     if not compacto:
@@ -988,15 +968,9 @@ def pagina_proficiencia(dataframe: pd.DataFrame, compacto: bool = False) -> None
     margem = (tabela["proficiencia"].max() - tabela["proficiencia"].min()) * .18 + 5
     figura.update_xaxes(title="Usam plataformas do Estado toda semana (%)", range=[-14, 110], ticksuffix="%", showgrid=True, gridcolor="#EEF2F7")
     figura.update_yaxes(title=f"Proficiência em {disciplina}", range=[tabela["proficiencia"].min() - margem, tabela["proficiencia"].max() + margem])
-    figura.update_layout(title=titulo_grafico(f"{disciplina} × uso das plataformas do Estado · {etapa}", "Cada ponto é uma escola; o tamanho indica o número de respondentes"),
+    figura.update_layout(title=titulo_grafico(f"{disciplina} × uso semanal das plataformas · {etapa}", "Cada ponto é uma escola · Q4: plataformas do Estado (Redação Paraná, Fluência Paraná)"),
                          legend=dict(orientation="h", y=-.18, x=0))
     mostrar(apply_layout(figura, 520))
-    validos = tabela[confiavel]
-    if len(validos) >= 3:
-        r = validos["uso"].corr(validos["proficiencia"])
-        direcao = "positiva" if r > .3 else "negativa" if r < -.3 else "fraca ou inexistente"
-        caixa("Leitura dos dados", f"Considerando as {len(validos)} escolas com 10 ou mais respondentes nesta etapa, a correlação entre o uso semanal das plataformas e a proficiência é <b>{direcao}</b> (r = {f"{r:.2f}".replace(".", ",")}). Com tão poucas escolas, o resultado é apenas exploratório e não indica causa e efeito.")
-    st.caption("Pergunta 4: plataformas do Estado em geral (Redação Paraná, Fluência Paraná etc.).")
     with st.expander("Tabela de proficiência por escola"):
         st.dataframe(pd.DataFrame(PROFICIENCIA).T.rename_axis("Escola").reset_index(), width="stretch", hide_index=True)
     if not compacto:
@@ -1082,7 +1056,6 @@ def pagina_cruzamentos(dataframe: pd.DataFrame) -> None:
     for aba, pagina in zip(abas, [pagina_secao_42, pagina_secao_421, pagina_secao_422, pagina_secao_533, pagina_secao_423, pagina_proficiencia]):
         with aba:
             pagina(dataframe, compacto=True)
-    rodape(dataframe)
 
 
 def pagina_dados(dataframe: pd.DataFrame) -> None:
@@ -1092,7 +1065,6 @@ def pagina_dados(dataframe: pd.DataFrame) -> None:
         pagina_tratamento(dataframe, compacto=True)
     with exportacao:
         pagina_exportacao(dataframe, compacto=True)
-    rodape(dataframe)
 
 
 # -----------------------------------------------------------------------------
@@ -1122,7 +1094,7 @@ def main() -> None:
             },
         )
         st.divider()
-        modo_apresentacao = st.toggle("Modo apresentação", value=False, help="Esconde notas e rodapés e aumenta o espaço dos gráficos.")
+        modo_apresentacao = st.toggle("Modo apresentação", value=True, help="Esconde notas e rodapés e aumenta o espaço dos gráficos.")
         st.caption(f"TCC · {CURSO}")
     if modo_apresentacao:
         st.markdown("<style>.page-lead, .rodape, [data-testid='stCaptionContainer'] { display: none !important; } .block-container { padding-top: 3rem; max-width: 100%; }</style>", unsafe_allow_html=True)
