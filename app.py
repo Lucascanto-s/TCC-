@@ -658,9 +658,6 @@ def grafico_rosca(resumo: pd.DataFrame, titulo: str, subtitulo: str, n: int) -> 
 # -----------------------------------------------------------------------------
 # Páginas
 # -----------------------------------------------------------------------------
-FONTE_ECHARTS = "Segoe UI, Inter, Roboto, Helvetica Neue, Arial, sans-serif"
-
-
 def bloco(titulo: str, descricao: str) -> None:
     """Título de bloco com uma descrição curta embaixo."""
     st.markdown(f'<div class="bloco-titulo">{titulo}</div><div class="bloco-desc">{descricao}</div>', unsafe_allow_html=True)
@@ -674,38 +671,37 @@ def rotulo_valor(percentual: float, quantidade: int) -> str:
     return f"{pct(percentual)}  ({quantidade})"
 
 
-def echarts_barras(resumo: pd.DataFrame, cores: list[str], altura: int, horizontal: bool, alt: str) -> None:
-    """Barras com cantos arredondados e trilho de fundo (ECharts, embutido no Streamlit)."""
-    estreito = celular()
-    categorias = [str(valor) for valor in resumo["resposta"]]
-    if not horizontal:
-        categorias = [quebrar(valor, 11 if estreito else 14).replace("<br>", "\n") for valor in categorias]
-    raio = [0, 6, 6, 0] if horizontal else [6, 6, 0, 0]
-    dados = [{"value": float(v), "itemStyle": {"color": cor, "borderRadius": raio},
-              "label": {"formatter": rotulo_valor(v, q) if horizontal else f"{pct(v)}\n({q})"}}
-             for v, q, cor in zip(resumo["percentual"], resumo["quantidade"], cores)]
-    maximo = float(resumo["percentual"].max()) if len(resumo) else 1.0
-    eixo_categoria = {"type": "category", "data": categorias, "axisTick": {"show": False}, "axisLine": {"show": False},
-                      "axisLabel": {"color": "#1E293B", "fontSize": 11 if estreito else 13, "fontFamily": FONTE_ECHARTS, "interval": 0, "lineHeight": 16}}
-    eixo_valor = {"type": "value", "show": False, "max": maximo * (1.55 if horizontal else 1.3)}
+def barras_visao(resumo: pd.DataFrame, cores: list[str], altura: int, horizontal: bool) -> None:
+    """Barras com cantos arredondados e trilho cinza de fundo (Plotly), usadas na Visão geral."""
+    percentuais = [float(v) for v in resumo["percentual"]]
+    maximo = max(percentuais) if percentuais else 1.0
+    limite = maximo * (1.55 if horizontal else 1.3)
     if horizontal:
-        eixo_categoria.update({"inverse": True})
-        eixo_categoria["axisLabel"].update({"width": 95 if estreito else 150, "overflow": "break", "lineHeight": 16})
-    serie = {"type": "bar", "data": dados, "barWidth": "56%", "barMaxWidth": 64, "showBackground": True,
-             "backgroundStyle": {"color": "#F1F5F9", "borderRadius": raio},
-             "label": {"show": True, "position": "right" if horizontal else "top", "color": "#0F172A", "fontWeight": "bold",
-                       "fontSize": 12 if estreito else 13, "fontFamily": FONTE_ECHARTS, "lineHeight": 17},
-             "emphasis": {"focus": "none", "itemStyle": {"shadowBlur": 8, "shadowColor": "rgba(15,23,42,.25)"}}}
-    spec = {
-        "animationDuration": 900, "animationEasing": "cubicOut",
-        "textStyle": {"fontFamily": FONTE_ECHARTS},
-        "grid": {"left": 4, "right": 12, "top": 26, "bottom": 4, "containLabel": True},
-        "tooltip": {"trigger": "item", "formatter": "{b}"},
-        "xAxis": eixo_valor if horizontal else eixo_categoria,
-        "yAxis": eixo_categoria if horizontal else eixo_valor,
-        "series": [serie],
-    }
-    st.echarts_chart(spec, height=altura, theme=None, alt=alt)
+        categorias = [quebrar(valor, 20) for valor in resumo["resposta"]]
+        rotulos = [f"<b>{pct(v)}</b>  ({q})" for v, q in zip(percentuais, resumo["quantidade"])]
+    else:
+        categorias = [quebrar(valor, 14) for valor in resumo["resposta"]]
+        rotulos = [f"<b>{pct(v)}</b><br>({q})" for v, q in zip(percentuais, resumo["quantidade"])]
+    eixo = dict(y=categorias, orientation="h") if horizontal else dict(x=categorias)
+    figura = go.Figure()
+    # trilho: barra cinza até o fim do eixo, atrás da barra de dados
+    figura.add_bar(**eixo, **({"x": [limite] * len(categorias)} if horizontal else {"y": [limite] * len(categorias)}),
+                   marker=dict(color="#F1F5F9", cornerradius=6), hoverinfo="skip", showlegend=False)
+    figura.add_bar(**eixo, **({"x": percentuais} if horizontal else {"y": percentuais}),
+                   marker=dict(color=cores, cornerradius=6), text=rotulos, textposition="outside", cliponaxis=False,
+                   textfont=dict(size=13, color="#0F172A"), customdata=resumo["completo"], showlegend=False,
+                   hovertemplate="<b>%{customdata}</b><extra></extra>")
+    figura.update_layout(barmode="overlay", bargap=.38 if horizontal else .32, margin=dict(l=4, r=12, t=10, b=4))
+    if horizontal:
+        figura.update_xaxes(visible=False, range=[0, limite])
+        figura.update_yaxes(autorange="reversed", showgrid=False)
+    else:
+        figura.update_yaxes(visible=False, range=[0, limite])
+    apply_layout(figura, altura)
+    figura.update_xaxes(tickfont=dict(size=13))
+    figura.update_yaxes(tickfont=dict(size=13))
+    figura.update_layout(margin=dict(l=4, r=12, t=10, b=4))
+    mostrar(figura)
 
 
 def resumo_perfil(dataframe: pd.DataFrame, tipo: str) -> pd.DataFrame:
@@ -754,22 +750,22 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
     with linha1[0]:
         resumo, _ = resumir_pergunta(dados, "pergunta_1")
         titulo_html("Com que frequência usam IA", f"Q1 · {subtitulo_amostra(n)}")
-        echarts_barras(resumo, [CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura, False, "Frequência de uso de IA")
+        barras_visao(resumo, [CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura, False)
     with linha1[1]:
         resumo, _ = resumir_pergunta(dados, "pergunta_3")
         resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
         titulo_html("Para que usam IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
-        echarts_barras(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True, "Finalidade principal do uso de IA")
+        barras_visao(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True)
     bloco("Perfil da amostra", "Distribuição dos participantes por etapa escolar e por instituição.")
     linha2 = st.columns(2, gap="large")
     with linha2[0]:
         resumo = resumo_perfil(dados, "etapa")
         titulo_html("Participantes por etapa escolar", f"Seção 4.1 · {subtitulo_amostra(n)}")
-        echarts_barras(resumo, [COR_DESTAQUE] * len(resumo), altura, False, "Participantes por etapa escolar")
+        barras_visao(resumo, [COR_DESTAQUE] * len(resumo), altura, False)
     with linha2[1]:
         resumo = resumo_perfil(dados, "escola")
         titulo_html("Participantes por instituição", f"Seção 4.1 · {subtitulo_amostra(n)}")
-        echarts_barras(resumo, [COLORS["purple"]] * len(resumo), altura, True, "Participantes por instituição")
+        barras_visao(resumo, [COLORS["purple"]] * len(resumo), altura, True)
     if dados["escola"].str.contains("Getúlio").any():
         st.caption("C. E. Getúlio Vargas: estudantes abordados perto de outra escola participante, sem visita à instituição.")
     rodape(dataframe)
