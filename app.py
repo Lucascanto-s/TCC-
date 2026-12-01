@@ -765,12 +765,12 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
         ("Sentem que a IA atrapalha o próprio raciocínio", percentual_que_comeca(dados["pensamento"], "sim", "um_pouco"), "#FBBF24"),
         ("Dizem que o professor proíbe a IA", percentual_que_comeca(dados["reacao_professor"], "proibem"), "#F87171"),
     ]
-    barras = "".join(f'<div><div class="meter-top"><span>{rotulo}</span><b>{pct(valor)}</b></div>'
+    barras = "".join(f'<div><div class="meter-top"><span>{rotulo}</span><b>{valor:.0f}%</b></div>'
                      f'<div class="meter-bar"><i style="width:{valor:.2f}%;background:{cor}"></i></div></div>' for rotulo, valor, cor in medidores)
     recorte = "" if escola == "Todas" else f" · {nome_escola(escola)}"
     recorte += "" if etapa == "Todas" else f" · {etapa}"
     st.markdown(f'<div class="hero"><div class="hero-main"><div class="hero-eyebrow">{n} estudantes · {dados["escola"].nunique()} escolas estaduais · Curitiba – PR{recorte}</div>'
-                f'<div class="hero-num">{pct(usam)}</div><div class="hero-txt">dos alunos já usam IA para estudar</div></div>'
+                f'<div class="hero-num">{usam:.0f}%</div><div class="hero-txt">dos alunos já usam IA para estudar</div></div>'
                 f'<div class="hero-side">{barras}</div></div>', unsafe_allow_html=True)
 
     altura = 360
