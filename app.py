@@ -595,7 +595,7 @@ def cores_destaque(resumo: pd.DataFrame) -> list[str]:
     return [COR_DESTAQUE if quantidade == maior else COR_BASE for quantidade in resumo["quantidade"]]
 
 
-def grafico_barras(resumo: pd.DataFrame, titulo: str, subtitulo: str, cores: list[str] | None = None) -> go.Figure:
+def grafico_barras(resumo: pd.DataFrame, titulo: str, subtitulo: str, cores: list[str] | None = None, altura: int | None = None) -> go.Figure:
     """Barras horizontais com percentual e quantidade escritos em cada barra."""
     figura = go.Figure(go.Bar(
         x=resumo["percentual"], y=resumo["resposta"].map(quebrar), orientation="h",
@@ -608,21 +608,21 @@ def grafico_barras(resumo: pd.DataFrame, titulo: str, subtitulo: str, cores: lis
     figura.update_yaxes(autorange="reversed", showgrid=False)
     figura.update_xaxes(visible=False, range=[0, max(resumo["percentual"].max() * 1.45, 12)])
     figura.update_layout(title=titulo_grafico(titulo, subtitulo), bargap=.32, showlegend=False)
-    return apply_layout(figura, 150 + 62 * len(resumo))
+    return apply_layout(figura, altura or 150 + 62 * len(resumo))
 
 
-def grafico_colunas(resumo: pd.DataFrame, titulo: str, subtitulo: str) -> go.Figure:
+def grafico_colunas(resumo: pd.DataFrame, titulo: str, subtitulo: str, cores: list[str] | None = None, altura: int = 500) -> go.Figure:
     """Barras verticais com rótulos quebrados."""
     figura = go.Figure(go.Bar(
-        x=resumo["resposta"].map(lambda valor: quebrar(valor, 16)), y=resumo["percentual"],
-        marker=dict(color=cores_destaque(resumo)),
+        x=resumo["resposta"].map(lambda valor: quebrar(valor, 14)), y=resumo["percentual"],
+        marker=dict(color=cores or cores_destaque(resumo), cornerradius=4),
         text=[f"<b>{pct(p)}</b><br>({q})" for p, q in zip(resumo["percentual"], resumo["quantidade"])],
         textposition="outside", cliponaxis=False, customdata=resumo["completo"],
         hovertemplate="<b>%{customdata}</b><br>%{y:.1f}%<extra></extra>",
     ))
     figura.update_yaxes(visible=False, range=[0, resumo["percentual"].max() * 1.3])
     figura.update_layout(title=titulo_grafico(titulo, subtitulo), bargap=.35, showlegend=False)
-    return apply_layout(figura, 500)
+    return apply_layout(figura, altura)
 
 
 def grafico_rosca(resumo: pd.DataFrame, titulo: str, subtitulo: str, n: int) -> go.Figure:
@@ -643,6 +643,9 @@ def grafico_rosca(resumo: pd.DataFrame, titulo: str, subtitulo: str, n: int) -> 
 # -----------------------------------------------------------------------------
 # Páginas
 # -----------------------------------------------------------------------------
+ALTURA_VISAO = 400  # todos os gráficos da Visão geral com a mesma altura
+
+
 def grafico_perfil(dataframe: pd.DataFrame, tipo: str) -> go.Figure:
     """Participantes por etapa escolar ou por instituição (seção 4.1)."""
     n = len(dataframe)
@@ -651,12 +654,16 @@ def grafico_perfil(dataframe: pd.DataFrame, tipo: str) -> go.Figure:
         resumo["resposta"] = [f"{rotulo_curto(serie)} · {faixa_etaria(serie)}" for serie in resumo["completo"]]
         resumo = resumo.assign(_ordem=resumo["completo"].map(ordem_serie)).sort_values("_ordem").drop(columns="_ordem")
         titulo, cor = "Participantes por etapa escolar", COR_DESTAQUE
+        resumo["percentual"] = (resumo["quantidade"] / n * 100).round(2)
+        return grafico_colunas(resumo.reset_index(drop=True), titulo, "Seção 4.1 · " + subtitulo_amostra(n), cores=[cor] * len(resumo), altura=ALTURA_VISAO)
     else:
         resumo = dataframe["escola"].value_counts().rename_axis("completo").reset_index(name="quantidade")
         resumo["resposta"] = resumo["completo"].map(nome_escola)
         titulo, cor = "Participantes por instituição", COLORS["purple"]
     resumo["percentual"] = (resumo["quantidade"] / n * 100).round(2)
-    return grafico_barras(resumo.reset_index(drop=True), titulo, "Seção 4.1 · " + subtitulo_amostra(n), cores=[cor] * len(resumo))
+    figura = grafico_barras(resumo.reset_index(drop=True), titulo, "Seção 4.1 · " + subtitulo_amostra(n), cores=[cor] * len(resumo), altura=ALTURA_VISAO)
+    figura.update_layout(bargap=.22)
+    return figura
 
 
 def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
@@ -675,8 +682,8 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
         ("Respostas", str(len(dados)), COLORS["blue"]),
         ("Escolas", str(dados["escola"].nunique()), COLORS["purple"]),
         ("Usam IA", pct(100 - percentual_que_comeca(dados["frequencia"], "nao_utilizo")), COLORS["blue"]),
-        ("Uso frequente (3+ vezes/semana)", pct(percentual_uso_frequente(dados["frequencia"])), COLORS["green"]),
-        ("Reconhecem dependência", pct(percentual_que_comeca(dados["pensamento"], "sim", "um_pouco")), COLORS["orange"]),
+        ("Uso frequente", pct(percentual_uso_frequente(dados["frequencia"])), COLORS["green"]),
+        ("Dependência", pct(percentual_que_comeca(dados["pensamento"], "sim", "um_pouco")), COLORS["orange"]),
         ("Professores proíbem", pct(percentual_que_comeca(dados["reacao_professor"], "proibem")), COLORS["red"]),
     ]
     for coluna, (rotulo, valor, cor) in zip(st.columns(6), indicadores):
@@ -685,10 +692,12 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
     linha1 = st.columns(2)
     with linha1[0]:
         resumo, _ = resumir_pergunta(dados, "pergunta_1")
-        mostrar(grafico_barras(resumo, "Frequência de uso de IA", "Questão 1 · " + subtitulo_amostra(len(dados))))
+        mostrar(grafico_colunas(resumo, f"{pct(percentual_uso_frequente(dados['frequencia']))} usam IA 3 ou mais vezes por semana", "Q1 · frequência de uso · " + subtitulo_amostra(len(dados)),
+                                cores=[CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura=ALTURA_VISAO))
     with linha1[1]:
         resumo, _ = resumir_pergunta(dados, "pergunta_3")
-        mostrar(grafico_barras(resumo, "Finalidade principal", "Questão 3 · " + subtitulo_amostra(len(dados))))
+        resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
+        mostrar(grafico_barras(resumo, f"“{resumo.loc[0, 'resposta']}” é a finalidade principal", "Q3 · finalidade principal · " + subtitulo_amostra(len(dados)), altura=ALTURA_VISAO))
     linha2 = st.columns(2)
     with linha2[0]:
         mostrar(grafico_perfil(dados, "etapa"))
