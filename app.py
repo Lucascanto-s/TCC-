@@ -76,6 +76,10 @@ st.markdown(
     .eyebrow {{ color: #1D4ED8; font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; }}
     .aba-lead {{ color: #334155; font-size: 1rem; margin: .4rem 0 .8rem; }}
     .aba-lead b {{ color: #0F172A; }}
+    .aba-cab {{ margin: .6rem 0 1.1rem; padding-bottom: .9rem; border-bottom: 1px solid #E2E8F0; }}
+    .aba-num {{ color: #1D4ED8; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
+    .aba-tit {{ color: #0F172A; font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: .15rem 0 .3rem; }}
+    .aba-frase {{ color: #475569; font-size: 1rem; }}
     .sobre-capa {{ background: #0F172A; color: #E2E8F0; border-radius: 14px; padding: 1.6rem 1.8rem; margin: .4rem 0 1.4rem; }}
     .sobre-capa h2 {{ color: #FFFFFF; font-size: 1.6rem; line-height: 1.25; margin: 0 0 .35rem; }}
     .sobre-capa .sub {{ color: #CBD5E1; font-size: 1.05rem; margin-bottom: 1rem; }}
@@ -475,6 +479,8 @@ def pct(valor: float) -> str:
 # -----------------------------------------------------------------------------
 def cabecalho(secao: str, titulo_pagina: str, descricao: str = "", compacto: bool = False) -> None:
     if compacto:
+        st.markdown(f'<div class="aba-cab"><span class="aba-num">{secao}</span><div class="aba-tit">{titulo_pagina}</div>'
+                    f'{f"<div class=aba-frase>{descricao}</div>" if descricao else ""}</div>', unsafe_allow_html=True)
         return
     st.markdown(f'<div class="eyebrow">{secao}</div>', unsafe_allow_html=True)
     st.title(titulo_pagina)
@@ -819,7 +825,7 @@ def comparar_abas(caminho: str, modificado_em: float, versao: int = VERSAO_DADOS
 
 
 def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3", "Frequência de utilização de IA por diferentes anos de ensino", "Cruzamento da frequência de utilização de IA (pergunta 1) com a etapa de ensino dos estudantes.", compacto=compacto)
+    cabecalho("Seção 5.3", "Frequência de utilização de IA por diferentes anos de ensino", "Mostra com que frequência os alunos do Ensino Fundamental e do Ensino Médio usam IA (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     uso = {etapa: percentual_uso_frequente(base.loc[base["etapa"] == etapa, "frequencia"]) for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -833,7 +839,7 @@ def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.1", "Frequência de uso × finalidade principal", "Cruzamento da rotina de uso de IA (pergunta 1) com a principal finalidade em atividades escolares (pergunta 3).", compacto=compacto)
+    cabecalho("Seção 5.3.1", "Cruzamento entre a frequência do uso de IA e a finalidade principal de utilização escolar", "Mostra a principal finalidade de uso da IA (Q3) em cada nível de frequência de uso (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     usuarios = base[base["freq"] != "Não utilizo"]
     geral = usuarios["fin"].value_counts()
@@ -845,7 +851,7 @@ def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.2", "Frequência de uso × percepção de dependência", "Cruzamento da frequência de uso de IA (pergunta 1) com a percepção de dependência (pergunta 7).", compacto=compacto)
+    cabecalho("Seção 5.3.2", "Frequência de utilização da inteligência artificial e percepção de dependência", "Mostra se os alunos sentem que a IA reduz o próprio raciocínio (Q7), conforme a frequência de uso (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     dependencia = {etapa: percentual_que_comeca(base.loc[base["etapa"] == etapa, "pensamento"], "sim", "um_pouco") for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -860,7 +866,7 @@ def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.3", "Frequência de uso de IA × idade dos alunos", "Cruzamento da faixa etária estimada (coluna “Idades dos Alunos”) com a frequência de uso de IA agrupada em 3 classes.", compacto=compacto)
+    cabecalho("Seção 5.3.3", "Percentual da frequência de uso de IA em relação à idade dos alunos entrevistados", "Mostra como a frequência de uso de IA muda entre as faixas etárias, estimadas pelo ano escolar.", compacto=compacto)
     base = dataframe.assign(classe=classe_frequencia(dataframe["frequencia"]), faixa=dataframe["serie"].map(faixa_etaria))
     contagem = pd.crosstab(base["faixa"], base["classe"])
     percentuais = contagem.div(contagem.sum(axis=1), axis=0) * 100
@@ -889,7 +895,7 @@ def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_423(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.4", "Reação dos professores × atividades com IA", "Cruzamento da reação dos professores ao uso de IA (pergunta 5) com a proposição de atividades que exigiam IA (pergunta 6).", compacto=compacto)
+    cabecalho("Seção 5.4", "Relação entre a reação dos professores e a proposição de atividades envolvendo IA", "Mostra com que frequência os professores pediram atividades com IA (Q6), conforme a reação deles ao uso de IA (Q5).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
     incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
@@ -919,7 +925,7 @@ PROFICIENCIA = {
 
 
 def pagina_proficiencia(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.5 · Análise exploratória", "Redação Paraná e proficiência escolar", "Uso semanal das plataformas do Estado (pergunta 4) comparado à proficiência média das escolas em Língua Portuguesa e Matemática.", compacto=compacto)
+    cabecalho("Seção 5.5", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar", "Compara o uso semanal das plataformas do Estado (Q4) com a proficiência de cada escola em Língua Portuguesa e Matemática.", compacto=compacto)
     controles = st.columns(2)
     with controles[0]:
         etapa = st.radio("Etapa", ETAPAS, horizontal=True)
