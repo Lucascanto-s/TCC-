@@ -30,8 +30,12 @@ from theme import COLORS, FONT_FAMILY, PLOTLY_CONFIG, apply_layout
 # -----------------------------------------------------------------------------
 TITULO_TCC = "Impactos do Uso de Inteligência Artificial no Desempenho Escolar"
 SUBTITULO_TCC = "Estudo de caso em escolas estaduais de Curitiba – PR com IDEB acima da média estadual"
-AUTORES = "Vinicius Gabriel Paulicz Drewnowski · Lucas Augusto Canto Silva · Cláudio Bilyk"
-ORIENTADOR = ""
+AUTORES = "Vinicius Gabriel Paulicz Drewnowski · Lucas Augusto Canto Silva"
+ORIENTADOR = "Prof. Cláudio Bilyk"
+PALAVRAS_CHAVE = ["Inteligência Artificial", "IA Generativa", "Educação", "Desempenho Escolar", "IDEB"]
+# Texto do agradecimento exibido na tela "Sobre a pesquisa" (edite à vontade).
+AGRADECIMENTO = ("Agradecemos ao Prof. Cláudio Bilyk pela orientação, pela confiança e pelas contribuições "
+                 "ao longo de todo o desenvolvimento deste trabalho, e às escolas e aos estudantes que aceitaram participar da pesquisa.")
 CURSO = "Engenharia de Software"
 INSTITUICAO = "Centro Universitário UniOpet"
 PERIODO_COLETA = ""
@@ -81,10 +85,15 @@ st.markdown(
     .info .val {{ color: #0F172A; font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .2rem; line-height: 1.3; }}
     .info .det {{ color: #475569; font-size: .92rem; line-height: 1.4; }}
     .passo {{ background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.1rem; height: 100%; }}
-    .passo .num {{ display: inline-flex; width: 2rem; height: 2rem; border-radius: 50%; background: #1D4ED8; color: #FFFFFF;
-                   align-items: center; justify-content: center; font-weight: 800; margin-bottom: .5rem; }}
+    .passo .num {{ display: block; color: #1D4ED8; font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: .55rem; letter-spacing: -.02em; }}
     .passo .tit {{ color: #0F172A; font-weight: 700; font-size: 1.02rem; }}
     .passo .det {{ color: #475569; font-size: .92rem; line-height: 1.4; margin-top: .2rem; }}
+    .chips {{ display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }}
+    .chip {{ border: 1px solid #334155; color: #E2E8F0; border-radius: 999px; padding: .2rem .75rem; font-size: .85rem; }}
+    .agradecimento {{ background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.2rem 1.4rem; margin-top: .4rem; }}
+    .agradecimento .rot {{ color: #1D4ED8; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
+    .agradecimento p {{ color: #1E293B; font-size: 1.05rem; line-height: 1.55; margin: .4rem 0 0; font-style: italic; }}
+    .agradecimento .ass {{ color: #475569; font-size: .92rem; margin-top: .6rem; font-style: normal; }}
     .bloco-titulo {{ color: #0F172A; font-size: 1.15rem; font-weight: 700; margin: 1.6rem 0 .7rem; }}
     .page-lead {{ color: #334155; font-size: 1.05rem; margin: -.4rem 0 1.2rem; max-width: 900px; }}
     .capa {{ background: linear-gradient(120deg, #0F172A 0%, #1E3A8A 100%); border-radius: 14px; padding: 2.2rem 2.4rem; color: #fff; margin-bottom: 1.4rem; }}
@@ -645,7 +654,7 @@ def grafico_perfil(dataframe: pd.DataFrame, tipo: str) -> go.Figure:
 
 
 def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
-    cabecalho("EduIA Analytics", "Visão geral", "Uso de IA nos estudos por estudantes de escolas estaduais de Curitiba – PR.")
+    cabecalho("01 / 04 · EduIA Analytics", "Visão geral", "Uso de IA nos estudos por estudantes de escolas estaduais de Curitiba – PR.")
     filtros = st.columns([2, 1.4])
     with filtros[0]:
         escola = st.selectbox("Instituição", ["Todas"] + opcoes(dataframe, "escola"), format_func=lambda valor: valor if valor == "Todas" else nome_escola(valor))
@@ -686,7 +695,7 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
 
 def pagina_perguntas(dataframe: pd.DataFrame) -> None:
     """Análise individual de cada pergunta do questionário."""
-    cabecalho("Questionário", "Perguntas e Respostas")
+    cabecalho("02 / 04 · Questionário", "Perguntas e Respostas")
     controles = st.columns([2.4, 1])
     with controles[0]:
         escolhida = st.selectbox("Pergunta", list(PERGUNTAS), format_func=lambda chave: PERGUNTAS[chave])
@@ -966,7 +975,8 @@ Relatório consolidado | Gerado em {datetime.now():%d/%m/%Y %H:%M}
 {TITULO_TCC}
 {SUBTITULO_TCC}
 
-Autores: {', '.join(AUTORES.split(' · ')[:-1])} e {AUTORES.split(' · ')[-1]}
+Autores: {AUTORES.replace(' · ', ' e ')}
+Orientador: {ORIENTADOR}
 
 INDICADORES GERAIS
 Participantes: {len(dataframe)}
@@ -1025,7 +1035,7 @@ def pagina_exportacao(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_cruzamentos(dataframe: pd.DataFrame) -> None:
-    cabecalho("Capítulo 5", "Cruzamentos", "Escolha a análise nas abas. A numeração segue as seções do TCC.")
+    cabecalho("03 / 04 · Capítulo 5", "Cruzamentos", "Escolha a análise nas abas. A numeração segue as seções do TCC.")
     abas = st.tabs(["5.3 Etapa de ensino", "5.3.1 Finalidade", "5.3.2 Dependência", "5.3.3 Idade", "5.4 Professores", "5.5 Proficiência"])
     for aba, pagina in zip(abas, [pagina_secao_42, pagina_secao_421, pagina_secao_422, pagina_secao_533, pagina_secao_423, pagina_proficiencia]):
         with aba:
@@ -1033,9 +1043,10 @@ def pagina_cruzamentos(dataframe: pd.DataFrame) -> None:
 
 
 def pagina_sobre(dataframe: pd.DataFrame) -> None:
-    cabecalho("TCC · 2026", "Sobre a pesquisa")
+    cabecalho("04 / 04 · TCC 2026", "Sobre a pesquisa")
     st.markdown(f'''<div class="sobre-capa"><h2>{TITULO_TCC}</h2><div class="sub">{SUBTITULO_TCC}</div>
-        <div class="meta">{AUTORES}</div><div class="meta">{CURSO} · {INSTITUICAO}</div></div>''', unsafe_allow_html=True)
+        <div class="meta">{AUTORES}</div><div class="meta">Orientador: {ORIENTADOR}</div><div class="meta">{CURSO} · {INSTITUICAO}</div>
+        <div class="chips">{"".join(f'<span class="chip">{palavra}</span>' for palavra in PALAVRAS_CHAVE)}</div></div>''', unsafe_allow_html=True)
 
     n, escolas = len(dataframe), dataframe["escola"].nunique()
     fichas = [
@@ -1060,7 +1071,7 @@ def pagina_sobre(dataframe: pd.DataFrame) -> None:
     ]
     for coluna, (numero, (titulo, detalhe)) in zip(st.columns(4), enumerate(passos, start=1)):
         with coluna:
-            st.markdown(f'<div class="passo"><span class="num">{numero}</span><div class="tit">{titulo}</div><div class="det">{detalhe}</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="passo"><span class="num">{numero:02d}</span><div class="tit">{titulo}</div><div class="det">{detalhe}</div></div>', unsafe_allow_html=True)
 
     faixas = dataframe.groupby("serie").size().rename("Respondentes").reset_index()
     faixas = faixas.assign(_ordem=faixas["serie"].map(ordem_serie)).sort_values("_ordem").drop(columns="_ordem")
@@ -1073,6 +1084,9 @@ def pagina_sobre(dataframe: pd.DataFrame) -> None:
     st.markdown('<div class="bloco-titulo">Código e downloads</div>', unsafe_allow_html=True)
     st.link_button("Código-fonte no GitHub", "https://github.com/Lucascanto-s/TCC-", icon=":material/code:")
     pagina_exportacao(dataframe, compacto=True)
+    if AGRADECIMENTO:
+        st.markdown('<div class="bloco-titulo">Agradecimento</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="agradecimento"><div class="rot">Ao orientador</div><p>“{AGRADECIMENTO}”</p><div class="ass">{AUTORES}</div></div>', unsafe_allow_html=True)
 
 
 # -----------------------------------------------------------------------------
