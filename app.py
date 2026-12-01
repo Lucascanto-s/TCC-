@@ -124,6 +124,20 @@ st.markdown(
     .caixa b.titulo {{ display: block; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #475569; margin-bottom: .3rem; }}
     .legenda-respostas {{ color: #334155; font-size: .95rem; line-height: 1.5; }}
     .grafico-titulo {{ margin: .6rem 0 -.2rem; line-height: 1.35; }}
+    .hero {{ display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; justify-content: space-between;
+             background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%); border-radius: 18px; padding: 1.8rem 2rem; margin: .4rem 0 1.6rem;
+             box-shadow: 0 10px 30px rgba(15, 23, 42, .18); }}
+    .hero-main {{ flex: 1 1 280px; }}
+    .hero-eyebrow {{ color: #93C5FD; font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }}
+    .hero-num {{ color: #FFFFFF; font-size: 4.2rem; font-weight: 800; line-height: 1; margin: .5rem 0 .3rem; letter-spacing: -.03em; }}
+    .hero-txt {{ color: #E2E8F0; font-size: 1.15rem; }}
+    .hero-side {{ flex: 1 1 340px; display: flex; flex-direction: column; gap: 1.05rem; }}
+    .meter-top {{ display: flex; justify-content: space-between; align-items: baseline; color: #CBD5E1; font-size: .95rem; margin-bottom: .35rem; }}
+    .meter-top b {{ color: #FFFFFF; font-size: 1.35rem; font-weight: 800; }}
+    .meter-bar {{ height: 10px; background: rgba(255, 255, 255, .14); border-radius: 999px; overflow: hidden; }}
+    .meter-bar i {{ display: block; height: 100%; border-radius: 999px; animation: encher 1s ease-out both; }}
+    @keyframes encher {{ from {{ width: 0 !important; }} }}
+    @media (max-width: 640px) {{ .hero {{ padding: 1.3rem 1.2rem; }} .hero-num {{ font-size: 3.2rem; }} }}
     .grafico-titulo b {{ font-size: 1.2rem; color: #0F172A; }}
     .grafico-titulo span {{ font-size: .92rem !important; }}
     .rodape {{ color: #64748B; font-size: .85rem; border-top: 1px solid #E2E8F0; margin-top: 1.6rem; padding-top: .7rem; }}
@@ -643,31 +657,66 @@ def grafico_rosca(resumo: pd.DataFrame, titulo: str, subtitulo: str, n: int) -> 
 # -----------------------------------------------------------------------------
 # Páginas
 # -----------------------------------------------------------------------------
-ALTURA_VISAO = 400  # todos os gráficos da Visão geral com a mesma altura
+FONTE_ECHARTS = "Segoe UI, Inter, Roboto, Helvetica Neue, Arial, sans-serif"
 
 
-def grafico_perfil(dataframe: pd.DataFrame, tipo: str) -> go.Figure:
-    """Participantes por etapa escolar ou por instituição (seção 4.1)."""
+def titulo_html(titulo: str, subtitulo: str) -> None:
+    st.markdown(f"<div class='grafico-titulo'><b>{titulo}</b><br><span style='color:#64748B'>{subtitulo}</span></div>", unsafe_allow_html=True)
+
+
+def rotulo_valor(percentual: float, quantidade: int) -> str:
+    return f"{pct(percentual)}  ({quantidade})"
+
+
+def echarts_barras(resumo: pd.DataFrame, cores: list[str], altura: int, horizontal: bool, alt: str) -> None:
+    """Barras com cantos arredondados e trilho de fundo (ECharts, embutido no Streamlit)."""
+    estreito = celular()
+    categorias = [str(valor) for valor in resumo["resposta"]]
+    if not horizontal:
+        categorias = [quebrar(valor, 11 if estreito else 14).replace("<br>", "\n") for valor in categorias]
+    raio = [0, 6, 6, 0] if horizontal else [6, 6, 0, 0]
+    dados = [{"value": float(v), "itemStyle": {"color": cor, "borderRadius": raio},
+              "label": {"formatter": rotulo_valor(v, q) if horizontal else f"{pct(v)}\n({q})"}}
+             for v, q, cor in zip(resumo["percentual"], resumo["quantidade"], cores)]
+    maximo = float(resumo["percentual"].max()) if len(resumo) else 1.0
+    eixo_categoria = {"type": "category", "data": categorias, "axisTick": {"show": False}, "axisLine": {"show": False},
+                      "axisLabel": {"color": "#1E293B", "fontSize": 11 if estreito else 13, "fontFamily": FONTE_ECHARTS, "interval": 0, "lineHeight": 16}}
+    eixo_valor = {"type": "value", "show": False, "max": maximo * (1.55 if horizontal else 1.3)}
+    if horizontal:
+        eixo_categoria.update({"inverse": True})
+        eixo_categoria["axisLabel"].update({"width": 95 if estreito else 150, "overflow": "break", "lineHeight": 16})
+    serie = {"type": "bar", "data": dados, "barWidth": "56%", "showBackground": True,
+             "backgroundStyle": {"color": "#F1F5F9", "borderRadius": raio},
+             "label": {"show": True, "position": "right" if horizontal else "top", "color": "#0F172A", "fontWeight": "bold",
+                       "fontSize": 12 if estreito else 13, "fontFamily": FONTE_ECHARTS, "lineHeight": 17},
+             "emphasis": {"focus": "none", "itemStyle": {"shadowBlur": 8, "shadowColor": "rgba(15,23,42,.25)"}}}
+    spec = {
+        "animationDuration": 900, "animationEasing": "cubicOut",
+        "textStyle": {"fontFamily": FONTE_ECHARTS},
+        "grid": {"left": 4, "right": 12, "top": 26, "bottom": 4, "containLabel": True},
+        "tooltip": {"trigger": "item", "formatter": "{b}"},
+        "xAxis": eixo_valor if horizontal else eixo_categoria,
+        "yAxis": eixo_categoria if horizontal else eixo_valor,
+        "series": [serie],
+    }
+    st.echarts_chart(spec, height=altura, theme=None, alt=alt)
+
+
+def resumo_perfil(dataframe: pd.DataFrame, tipo: str) -> pd.DataFrame:
     n = len(dataframe)
     if tipo == "etapa":
         resumo = dataframe["serie"].value_counts().rename_axis("completo").reset_index(name="quantidade")
         resumo["resposta"] = [f"{rotulo_curto(serie)} · {faixa_etaria(serie)}" for serie in resumo["completo"]]
         resumo = resumo.assign(_ordem=resumo["completo"].map(ordem_serie)).sort_values("_ordem").drop(columns="_ordem")
-        titulo, cor = "Participantes por etapa escolar", COR_DESTAQUE
-        resumo["percentual"] = (resumo["quantidade"] / n * 100).round(2)
-        return grafico_colunas(resumo.reset_index(drop=True), titulo, "Seção 4.1 · " + subtitulo_amostra(n), cores=[cor] * len(resumo), altura=ALTURA_VISAO)
     else:
         resumo = dataframe["escola"].value_counts().rename_axis("completo").reset_index(name="quantidade")
         resumo["resposta"] = resumo["completo"].map(nome_escola)
-        titulo, cor = "Participantes por instituição", COLORS["purple"]
     resumo["percentual"] = (resumo["quantidade"] / n * 100).round(2)
-    figura = grafico_barras(resumo.reset_index(drop=True), titulo, "Seção 4.1 · " + subtitulo_amostra(n), cores=[cor] * len(resumo), altura=ALTURA_VISAO)
-    figura.update_layout(bargap=.22)
-    return figura
+    return resumo.reset_index(drop=True)
 
 
 def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
-    cabecalho("01 / 04 · EduIA Analytics", "Visão geral", "Uso de IA nos estudos por estudantes de escolas estaduais de Curitiba – PR.")
+    cabecalho("01 / 04 · EduIA Analytics", "Visão geral")
     filtros = st.columns([2, 1.4])
     with filtros[0]:
         escola = st.selectbox("Instituição", ["Todas"] + opcoes(dataframe, "escola"), format_func=lambda valor: valor if valor == "Todas" else nome_escola(valor))
@@ -678,31 +727,42 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
     if dados.empty:
         st.warning("Não há respostas para esse filtro.")
         return
-    indicadores = [
-        ("Respostas", str(len(dados)), COLORS["blue"]),
-        ("Escolas", str(dados["escola"].nunique()), COLORS["purple"]),
-        ("Usam IA", pct(100 - percentual_que_comeca(dados["frequencia"], "nao_utilizo")), COLORS["blue"]),
-        ("Uso frequente", pct(percentual_uso_frequente(dados["frequencia"])), COLORS["green"]),
-        ("Dependência", pct(percentual_que_comeca(dados["pensamento"], "sim", "um_pouco")), COLORS["orange"]),
-        ("Professores proíbem", pct(percentual_que_comeca(dados["reacao_professor"], "proibem")), COLORS["red"]),
+    n = len(dados)
+
+    usam = 100 - percentual_que_comeca(dados["frequencia"], "nao_utilizo")
+    medidores = [
+        ("Usam IA 3 ou mais vezes por semana", percentual_uso_frequente(dados["frequencia"]), "#60A5FA"),
+        ("Reconhecem algum grau de dependência", percentual_que_comeca(dados["pensamento"], "sim", "um_pouco"), "#FBBF24"),
+        ("Dizem que os professores proíbem a IA", percentual_que_comeca(dados["reacao_professor"], "proibem"), "#F87171"),
     ]
-    for coluna, (rotulo, valor, cor) in zip(st.columns(6), indicadores):
-        with coluna:
-            kpi(rotulo, valor, cor)
-    linha1 = st.columns(2)
+    barras = "".join(f'<div><div class="meter-top"><span>{rotulo}</span><b>{pct(valor)}</b></div>'
+                     f'<div class="meter-bar"><i style="width:{valor:.2f}%;background:{cor}"></i></div></div>' for rotulo, valor, cor in medidores)
+    recorte = "" if escola == "Todas" else f" · {nome_escola(escola)}"
+    recorte += "" if etapa == "Todas" else f" · {etapa}"
+    st.markdown(f'<div class="hero"><div class="hero-main"><div class="hero-eyebrow">{n} estudantes · {dados["escola"].nunique()} escolas estaduais · Curitiba – PR{recorte}</div>'
+                f'<div class="hero-num">{pct(usam)}</div><div class="hero-txt">dos estudantes usam ferramentas de IA nos estudos</div></div>'
+                f'<div class="hero-side">{barras}</div></div>', unsafe_allow_html=True)
+
+    altura = 360
+    linha1 = st.columns(2, gap="large")
     with linha1[0]:
         resumo, _ = resumir_pergunta(dados, "pergunta_1")
-        mostrar(grafico_colunas(resumo, f"{pct(percentual_uso_frequente(dados['frequencia']))} usam IA 3 ou mais vezes por semana", "Q1 · frequência de uso · " + subtitulo_amostra(len(dados)),
-                                cores=[CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura=ALTURA_VISAO))
+        titulo_html("Com que frequência usam IA", f"Q1 · {subtitulo_amostra(n)}")
+        echarts_barras(resumo, [CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura, False, "Frequência de uso de IA")
     with linha1[1]:
         resumo, _ = resumir_pergunta(dados, "pergunta_3")
         resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
-        mostrar(grafico_barras(resumo, f"“{resumo.loc[0, 'resposta']}” é a finalidade principal", "Q3 · finalidade principal · " + subtitulo_amostra(len(dados)), altura=ALTURA_VISAO))
-    linha2 = st.columns(2)
+        titulo_html("Para que usam IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
+        echarts_barras(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True, "Finalidade principal do uso de IA")
+    linha2 = st.columns(2, gap="large")
     with linha2[0]:
-        mostrar(grafico_perfil(dados, "etapa"))
+        resumo = resumo_perfil(dados, "etapa")
+        titulo_html("Participantes por etapa escolar", f"Seção 4.1 · {subtitulo_amostra(n)}")
+        echarts_barras(resumo, [COR_DESTAQUE] * len(resumo), altura, False, "Participantes por etapa escolar")
     with linha2[1]:
-        mostrar(grafico_perfil(dados, "escola"))
+        resumo = resumo_perfil(dados, "escola")
+        titulo_html("Participantes por instituição", f"Seção 4.1 · {subtitulo_amostra(n)}")
+        echarts_barras(resumo, [COLORS["purple"]] * len(resumo), altura, True, "Participantes por instituição")
     if dados["escola"].str.contains("Getúlio").any():
         st.caption("C. E. Getúlio Vargas: estudantes abordados perto de outra escola participante, sem visita à instituição.")
     rodape(dataframe)
