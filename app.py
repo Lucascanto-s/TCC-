@@ -562,7 +562,7 @@ def adaptar_celular(figura: go.Figure) -> go.Figure:
         figura.update_xaxes(range=[inicio, fim * 1.35])
     figura.update_layout(
         font=dict(size=12), margin=dict(l=0, r=8, t=30, b=10),
-        legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom", font=dict(size=11)),
+        legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom", yref="paper", font=dict(size=11)),
         hoverlabel=dict(font=dict(size=12)),
     )
     figura.update_xaxes(tickfont=dict(size=11), title_font=dict(size=11))
@@ -860,7 +860,10 @@ def grafico_empilhado(base: pd.DataFrame, linha: str, coluna: str, ordem_linhas:
     for categoria in tabela.columns:
         tabela[f"{categoria} (%)"] = percentuais.loc[linhas, categoria].round(2)
     tabela.insert(0, "Total", contagem.loc[linhas].sum(axis=1))
-    return apply_layout(figura, 190 + 78 * len(linhas)), tabela.reset_index().rename(columns={linha: "Grupo"})
+    apply_layout(figura, 230 + 78 * len(linhas))
+    # legenda presa ao rodapé da figura: não invade as barras quando o gráfico é desenhado numa aba escondida
+    figura.update_layout(margin=dict(b=70), legend=dict(yref="container", y=0, yanchor="bottom", x=0))
+    return figura, tabela.reset_index().rename(columns={linha: "Grupo"})
 
 
 def mostrar_tabela_cruzamento(tabela: pd.DataFrame) -> None:
@@ -958,7 +961,9 @@ def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     inicio, fim = faixas[0], faixas[-1]
     figura.update_layout(title=titulo_grafico(f"Quanto mais velho, mais usa: de {pct(percentuais.loc[inicio, CLASSES_FREQUENCIA[0]])} para {pct(percentuais.loc[fim, CLASSES_FREQUENCIA[0]])}", "Q1 × faixa etária estimada pelo ano escolar"),
                          legend=dict(orientation="h", y=-.2, x=0))
-    mostrar(apply_layout(figura, 500))
+    apply_layout(figura, 520)
+    figura.update_layout(margin=dict(b=70), legend=dict(yref="container", y=0, yanchor="bottom", x=0))
+    mostrar(figura)
     tabela = contagem.loc[faixas].copy()
     for classe in tabela.columns:
         tabela[f"{classe} (%)"] = percentuais.loc[faixas, classe].round(2)
