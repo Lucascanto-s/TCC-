@@ -996,47 +996,41 @@ PROFICIENCIA = {
 }
 
 
+CORES_PLATAFORMAS = {"Toda semana": "#1E3A8A", "Só quando o professor pede": "#3B82F6", "Raramente": "#93C5FD", "Não utilizo": "#CBD5E1"}
+
+
+def nota(valor: float | None) -> str:
+    return "—" if valor is None else f"{valor:.2f}".replace(".", ",")
+
+
 def pagina_proficiencia(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.5 · Redação Paraná e proficiência", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar", "Compara o uso semanal das plataformas do Estado (Q4) com a proficiência de cada escola em Língua Portuguesa e Matemática.", compacto=compacto)
-    controles = st.columns(2)
-    with controles[0]:
-        etapa = st.radio("Etapa", ETAPAS, horizontal=True)
-    with controles[1]:
-        disciplina = st.radio("Proficiência", ["Língua Portuguesa", "Matemática"], horizontal=True)
-    chave = f"{'LP' if disciplina == 'Língua Portuguesa' else 'MAT'} {etapa.split()[-1]}"
-    chaves_escola = {normalizar_nome(escola): escola for escola in PROFICIENCIA}
-    linhas = []
-    for escola, dados in dataframe[dataframe["etapa"] == etapa].groupby("escola"):
-        referencia = chaves_escola.get(normalizar_nome(escola))
-        valor = PROFICIENCIA[referencia][chave] if referencia else None
-        if valor is None:
-            continue
-        linhas.append({"escola": escola, "n": len(dados), "uso": percentual_que_comeca(dados["plataformas"], "toda_semana"), "proficiencia": valor})
-    tabela = pd.DataFrame(linhas)
-    if tabela.empty:
-        st.warning("Não há escolas com dados de proficiência e respostas nesta etapa.")
-        return
-    confiavel = tabela["n"] >= 10
-    figura = go.Figure()
-    for filtro, nome, cor in ((confiavel, "10 ou mais respondentes", COR_DESTAQUE), (~confiavel, "menos de 10 respondentes", COR_BASE)):
-        parte = tabela[filtro]
-        if parte.empty:
-            continue
-        figura.add_scatter(x=parte["uso"], y=parte["proficiencia"], mode="markers+text", name=nome,
-                           marker=dict(size=parte["n"].clip(lower=4).pow(.5) * 5 + 8, color=cor, line=dict(color="white", width=1.5)),
-                           text=[f"{nome_escola(e)} (n = {n})" for e, n in zip(parte["escola"], parte["n"])], textposition="top center", textfont=dict(size=13), cliponaxis=False,
-                           customdata=parte[["n"]], hovertemplate="<b>%{text}</b><br>Uso semanal: %{x:.1f}%<br>Proficiência: %{y:.1f}<extra></extra>")
-    margem = (tabela["proficiencia"].max() - tabela["proficiencia"].min()) * .18 + 5
-    figura.update_xaxes(title="Usam plataformas do Estado toda semana (%)", range=[-14, 110], ticksuffix="%", showgrid=True, gridcolor="#EEF2F7")
-    figura.update_yaxes(title=f"Proficiência em {disciplina}", range=[tabela["proficiencia"].min() - margem, tabela["proficiencia"].max() + margem])
-    figura.update_layout(title=titulo_grafico(f"{disciplina} × uso semanal das plataformas · {etapa}", "Cada ponto é uma escola · Q4: plataformas do Estado (Redação Paraná, Fluência Paraná)"),
-                         legend=dict(orientation="h", y=-.18, x=0))
-    mostrar(apply_layout(figura, 520))
-    with st.expander("Tabela de proficiência por escola"):
-        st.dataframe(pd.DataFrame(PROFICIENCIA).T.rename_axis("Escola").reset_index(), width="stretch", hide_index=True)
+    cabecalho("Seção 5.5 · Redação Paraná e proficiência", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar",
+              "Mostra a proficiência de cada escola (Tabela 1) e como os alunos de cada escola usam as plataformas do Estado (Figuras 9 e 10).", compacto=compacto)
+    etapa = st.segmented_control("Etapa", ETAPAS, default=ETAPAS[0], key="etapa_55") or ETAPAS[0]
+    nivel = etapa.split()[-1]
+
+    # Tabela 1: proficiência das escolas visitadas na etapa escolhida, da maior para a menor em Língua Portuguesa
+    linhas = [{"Escola": nome_escola(escola), "Língua Portuguesa": dados[f"LP {nivel}"], "Matemática": dados[f"MAT {nivel}"]}
+              for escola, dados in PROFICIENCIA.items() if dados[f"LP {nivel}"] is not None or dados[f"MAT {nivel}"] is not None]
+    tabela = pd.DataFrame(linhas).sort_values("Língua Portuguesa", ascending=False, na_position="last").reset_index(drop=True)
+    ordem_prof = list(tabela["Escola"])
+
+    base = dataframe[dataframe["etapa"] == etapa].assign(plat=lambda d: d["plataformas"].map(rotulo_curto), escola_curta=lambda d: d["escola"].map(nome_escola))
+    ordem = ordem_prof + sorted(set(base["escola_curta"]) - set(ordem_prof))
+
+    esquerda, direita = st.columns([1.25, 1.6], gap="large")
+    with esquerda:
+        st.markdown(f"<div class='grafico-titulo'><b>Proficiência por escola · {etapa}</b><br><span style='color:#64748B'>Tabela 1 · da maior para a menor em Língua Portuguesa</span></div>", unsafe_allow_html=True)
+        st.dataframe(pd.DataFrame({"Escola": tabela["Escola"], "Português": tabela["Língua Portuguesa"].map(nota), "Matemática": tabela["Matemática"].map(nota)}),
+                     width="stretch", hide_index=True)
+    with direita:
+        figura, tabela_uso = grafico_empilhado(base, "escola_curta", "plat", ordem, CORES_PLATAFORMAS,
+                                               f"Uso das plataformas do Estado em cada escola · {etapa}",
+                                               "Q4 · escolas na mesma ordem da Tabela 1")
+        mostrar(figura)
+        mostrar_tabela_cruzamento(tabela_uso)
     if not compacto:
         rodape(dataframe)
-
 
 def relatorio_texto(dataframe: pd.DataFrame) -> str:
     """Relatório textual com todas as perguntas, para anexar ao TCC."""
