@@ -79,6 +79,11 @@ st.markdown(
     .aba-cab {{ margin: .6rem 0 1.1rem; padding-bottom: .9rem; border-bottom: 1px solid #E2E8F0; }}
     .aba-num {{ color: #1D4ED8; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
     .aba-tit {{ color: #0F172A; font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: .15rem 0 .3rem; }}
+    .cruz {{ display: flex; flex-wrap: wrap; align-items: stretch; gap: .6rem; margin: 0 0 1.2rem; }}
+    .cruz-item {{ flex: 1 1 320px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: .65rem .9rem; }}
+    .cruz-q {{ color: #1D4ED8; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }}
+    .cruz-t {{ color: #1E293B; font-size: .97rem; line-height: 1.4; margin-top: .15rem; }}
+    .cruz-x {{ align-self: center; color: #94A3B8; font-size: 1.3rem; font-weight: 700; }}
     .aba-frase {{ color: #94A3B8; font-size: .88rem; }}
     .sobre-capa {{ background: #0F172A; color: #E2E8F0; border-radius: 14px; padding: 1.6rem 1.8rem; margin: .4rem 0 1.4rem; }}
     .sobre-capa h2 {{ color: #FFFFFF; font-size: 1.6rem; line-height: 1.25; margin: 0 0 .35rem; }}
@@ -503,6 +508,27 @@ def cabecalho(secao: str, titulo_pagina: str, descricao: str = "", compacto: boo
     st.title(titulo_pagina)
 
 
+ANO_ESCOLAR = ("Ano escolar", "Qual ano você está estudando?")
+NOTAS_ESCOLAS = ("Proficiência das escolas", "Notas de Língua Portuguesa e Matemática de cada escola (Tabela 1 do TCC).")
+
+
+def texto_pergunta(chave: str) -> str:
+    """Texto da pergunta sem o número (ex.: pergunta_8 -> "Na sua opinião, ...")."""
+    return re.sub(r"^\d+\.\s*", "", PERGUNTAS[chave])
+
+
+def perguntas_cruzadas(*itens: str | tuple[str, str]) -> None:
+    """Mostra as perguntas cruzadas com o texto do questionário (ex.: Q1 × Q7)."""
+    blocos = []
+    for item in itens:
+        if isinstance(item, tuple):
+            rotulo, texto = item
+        else:
+            rotulo, texto = f"Q{item[-1]}", re.sub(r"^\d+\.\s*", "", PERGUNTAS[item])
+        blocos.append(f'<div class="cruz-item"><div class="cruz-q">{rotulo}</div><div class="cruz-t">{texto}</div></div>')
+    st.markdown(f'<div class="cruz">{'<div class="cruz-x">×</div>'.join(blocos)}</div>', unsafe_allow_html=True)
+
+
 def kpi(rotulo: str, valor: str, cor: str = COLORS["blue"], texto: bool = False) -> None:
     classe = "kpi-text" if texto else "kpi-value"
     st.markdown(f'<div class="kpi" style="border-top-color:{cor}"><div class="kpi-label">{rotulo}</div><div class="{classe}">{valor}</div></div>', unsafe_allow_html=True)
@@ -751,12 +777,12 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
     linha1 = st.columns(2, gap="large")
     with linha1[0]:
         resumo, _ = resumir_pergunta(dados, "pergunta_8")
-        titulo_html("IA ou professor: quem explica melhor?", f"Q8 · {subtitulo_amostra(n)}")
+        titulo_html("IA ou professor: quem explica melhor?", f"Q8 · “{texto_pergunta('pergunta_8')}” · {subtitulo_amostra(n)}")
         barras_visao(resumo, cores_destaque(resumo), altura, False)
     with linha1[1]:
         resumo, _ = resumir_pergunta(dados, "pergunta_3")
         resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
-        titulo_html("Para que os alunos usam a IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
+        titulo_html("Para que os alunos usam a IA", f"Q3 · “{texto_pergunta('pergunta_3')}” · {subtitulo_amostra(n)}")
         barras_visao(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True)
     bloco("Perfil da amostra", "Quem respondeu a pesquisa: em que ano estão e de qual escola são.")
     linha2 = st.columns(2, gap="large")
@@ -903,6 +929,7 @@ def comparar_abas(caminho: str, modificado_em: float, versao: int = VERSAO_DADOS
 
 def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3 · Uso por ano de ensino", "Frequência de utilização de IA por diferentes anos de ensino", "Quem usa mais IA: a galera do Fundamental ou a do Médio?", compacto=compacto)
+    perguntas_cruzadas("pergunta_1", ANO_ESCOLAR)
     base = base_cruzamentos(dataframe)
     uso = {etapa: percentual_uso_frequente(base.loc[base["etapa"] == etapa, "frequencia"]) for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -917,6 +944,7 @@ def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3.1 · Uso × finalidade", "Cruzamento entre a frequência do uso de IA e a finalidade principal de utilização escolar", "Quem usa IA com mais frequência usa para quê?", compacto=compacto)
+    perguntas_cruzadas("pergunta_1", "pergunta_3")
     base = base_cruzamentos(dataframe)
     usuarios = base[base["freq"] != "Não utilizo"]
     geral = usuarios["fin"].value_counts()
@@ -929,6 +957,7 @@ def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3.2 · Uso × dependência", "Frequência de utilização da inteligência artificial e percepção de dependência", "Quanto mais a pessoa usa IA, mais sente que depende dela?", compacto=compacto)
+    perguntas_cruzadas("pergunta_1", "pergunta_7")
     base = base_cruzamentos(dataframe)
     dependencia = {etapa: percentual_que_comeca(base.loc[base["etapa"] == etapa, "pensamento"], "sim", "um_pouco") for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -944,6 +973,7 @@ def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3.3 · Uso × idade", "Percentual da frequência de uso de IA em relação à idade dos alunos entrevistados", "Será que os alunos mais velhos usam mais IA?", compacto=compacto)
+    perguntas_cruzadas("pergunta_1", ANO_ESCOLAR)
     base = dataframe.assign(classe=classe_frequencia(dataframe["frequencia"]), faixa=dataframe["serie"].map(faixa_etaria))
     contagem = pd.crosstab(base["faixa"], base["classe"])
     percentuais = contagem.div(contagem.sum(axis=1), axis=0) * 100
@@ -975,6 +1005,7 @@ def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 def pagina_secao_423(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.4 · Professores × atividades", "Relação entre a reação dos professores e a proposição de atividades envolvendo IA", "O jeito do professor lidar com a IA muda as atividades que ele passa?", compacto=compacto)
+    perguntas_cruzadas("pergunta_5", "pergunta_6")
     base = base_cruzamentos(dataframe)
     proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
     incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
@@ -1013,6 +1044,7 @@ def nota(valor: float | None) -> str:
 def pagina_proficiencia(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.5 · Redação Paraná e proficiência", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar",
               "As escolas com notas mais altas usam mais as plataformas do Estado?", compacto=compacto)
+    perguntas_cruzadas("pergunta_4", NOTAS_ESCOLAS)
     etapa = st.segmented_control("Etapa", ETAPAS, default=ETAPAS[0], key="etapa_55") or ETAPAS[0]
     nivel = etapa.split()[-1]
 
