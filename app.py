@@ -242,7 +242,7 @@ ORDEM_SERIES = ["fundamental_inicial", "fundamental_final", "medio_inicial", "me
 
 COR_DESTAQUE = COLORS["blue"]
 COR_BASE = "#A9BCE3"
-CORES_PENSAMENTO = {"Não, é só um apoio": "#059669", "Um pouco": "#F59E0B", "Sim, fico mais preguiçoso": "#DC2626"}
+CORES_PENSAMENTO = {"Não, é só um apoio": "#059669", "Um pouco": "#F59E0B", "Sim, fico mais preguiçoso": "#DC2626", "Não utilizo": "#CBD5E1"}
 
 
 # -----------------------------------------------------------------------------
