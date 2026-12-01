@@ -29,11 +29,11 @@ from theme import COLORS, FONT_FAMILY, PLOTLY_CONFIG, apply_layout
 # Informações do trabalho (edite aqui; campos vazios não aparecem na tela)
 # -----------------------------------------------------------------------------
 TITULO_TCC = "Impactos do Uso de Inteligência Artificial no Desempenho Escolar"
-SUBTITULO_TCC = "Estudo de caso nas escolas com maiores índices no IDEB em Curitiba – PR"
-AUTORES = "Lucas Augusto Canto Silva · Vinicius Gabriel Paulicz Drewnowski"
+SUBTITULO_TCC = "Estudo de caso em escolas estaduais de Curitiba – PR com IDEB acima da média estadual"
+AUTORES = "Vinicius Gabriel Paulicz Drewnowski · Lucas Augusto Canto Silva · Cláudio Bilyk"
 ORIENTADOR = ""
 CURSO = "Engenharia de Software"
-INSTITUICAO = ""
+INSTITUICAO = "Centro Universitário UniOpet"
 PERIODO_COLETA = ""
 
 # Interpretação escrita pelos autores para cada pergunta. Quando preenchida,
@@ -72,6 +72,20 @@ st.markdown(
     .eyebrow {{ color: #1D4ED8; font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; }}
     .aba-lead {{ color: #334155; font-size: 1rem; margin: .4rem 0 .8rem; }}
     .aba-lead b {{ color: #0F172A; }}
+    .sobre-capa {{ background: #0F172A; color: #E2E8F0; border-radius: 14px; padding: 1.6rem 1.8rem; margin: .4rem 0 1.4rem; }}
+    .sobre-capa h2 {{ color: #FFFFFF; font-size: 1.6rem; line-height: 1.25; margin: 0 0 .35rem; }}
+    .sobre-capa .sub {{ color: #CBD5E1; font-size: 1.05rem; margin-bottom: 1rem; }}
+    .sobre-capa .meta {{ color: #93C5FD; font-size: .95rem; font-weight: 600; }}
+    .info {{ background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.1rem; height: 100%; }}
+    .info .rot {{ color: #1D4ED8; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
+    .info .val {{ color: #0F172A; font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .2rem; line-height: 1.3; }}
+    .info .det {{ color: #475569; font-size: .92rem; line-height: 1.4; }}
+    .passo {{ background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.1rem; height: 100%; }}
+    .passo .num {{ display: inline-flex; width: 2rem; height: 2rem; border-radius: 50%; background: #1D4ED8; color: #FFFFFF;
+                   align-items: center; justify-content: center; font-weight: 800; margin-bottom: .5rem; }}
+    .passo .tit {{ color: #0F172A; font-weight: 700; font-size: 1.02rem; }}
+    .passo .det {{ color: #475569; font-size: .92rem; line-height: 1.4; margin-top: .2rem; }}
+    .bloco-titulo {{ color: #0F172A; font-size: 1.15rem; font-weight: 700; margin: 1.6rem 0 .7rem; }}
     .page-lead {{ color: #334155; font-size: 1.05rem; margin: -.4rem 0 1.2rem; max-width: 900px; }}
     .capa {{ background: linear-gradient(120deg, #0F172A 0%, #1E3A8A 100%); border-radius: 14px; padding: 2.2rem 2.4rem; color: #fff; margin-bottom: 1.4rem; }}
     .capa .eyebrow {{ color: #93C5FD; }}
@@ -795,46 +809,6 @@ def comparar_abas(caminho: str, modificado_em: float, versao: int = VERSAO_DADOS
     return alteracoes
 
 
-def pagina_tratamento(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.1", "Tratamento dos dados", "Correção de inconsistências, padronização das categorias de resposta e criação de colunas complementares para as análises.", compacto=compacto)
-    n = len(dataframe)
-
-    arquivo = Path(__file__).with_name("Total_master.xlsx")
-    alteracoes = comparar_abas(str(arquivo), arquivo.stat().st_mtime, VERSAO_DADOS) if arquivo.exists() else []
-    padronizadas = sum(quantidade for _, quantidade in alteracoes)
-    perguntas = ", ".join(coluna.split(".")[0] for coluna, _ in alteracoes if coluna.split(".")[0].isdigit())
-    itens = [f"<li>Base: aba <b>Tratativas</b> da Total_master.xlsx ({n} respostas).</li>"]
-    if padronizadas:
-        itens.append(f"<li><b>{padronizadas}</b> respostas padronizadas (perguntas {perguntas}), sem mudar a categoria.</li>")
-    itens += [
-        "<li>Grafias de “Não utilizo” e dos nomes das escolas unificadas.</li>",
-        "<li>Novas colunas: <b>combinação de ferramentas</b> (Q2), <b>faixa etária</b>, <b>etapa de ensino</b> e <b>classe de frequência</b> (Q1).</li>",
-    ]
-    caixa("Etapas do tratamento", f"<ul style='margin:.2rem 0 0 1rem;padding:0'>{''.join(itens)}</ul>", autores=True)
-
-    categorias = ["Só IA generativa", "Só editores", "Só plataformas do Estado", "IA generativa + editores", "IA generativa + plataformas", "Plataformas + editores", "IA generativa + plataformas + editores"]
-    contagem = dataframe["categoria_uso"].value_counts()
-    resumo = pd.DataFrame({"resposta": categorias, "completo": categorias, "quantidade": [int(contagem.get(categoria, 0)) for categoria in categorias]})
-    resumo["percentual"] = (resumo["quantidade"] / n * 100).round(2)
-    resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
-    mostrar(grafico_barras(resumo, "Variável complementar: combinações de ferramentas", "Pergunta 2 classificada em 7 categorias · " + subtitulo_amostra(n)))
-
-    classes = classe_frequencia(dataframe["frequencia"]).value_counts()
-    resumo_classes = pd.DataFrame({"resposta": CLASSES_FREQUENCIA, "completo": ["Sempre ou Frequentemente (3 a 4 vezes por semana)", "Às vezes (1 a 2 vezes por semana) ou Raramente (1 a 2 vezes por mês)", "Não utilizo"],
-                                   "quantidade": [int(classes.get(classe, 0)) for classe in CLASSES_FREQUENCIA]})
-    resumo_classes["percentual"] = (resumo_classes["quantidade"] / n * 100).round(2)
-    mostrar(grafico_barras(resumo_classes, "Variável complementar: classificação da frequência de uso", "Pergunta 1 agrupada em 3 classes · " + subtitulo_amostra(n), cores=list(CORES_CLASSE.values())))
-
-    faixas = dataframe.groupby("serie").size().rename("Respondentes").reset_index()
-    faixas = faixas.assign(_ordem=faixas["serie"].map(ordem_serie)).sort_values("_ordem").drop(columns="_ordem")
-    faixas.insert(1, "Faixa etária", faixas["serie"].map(faixa_etaria))
-    faixas.insert(2, "Etapa", faixas["serie"].map(lambda valor: "Ensino Médio" if "medio" in normalizar_nome(valor) else "Ensino Fundamental"))
-    st.markdown("<div class='grafico-titulo'><b>Classificação por ano escolar, faixa etária e etapa</b></div>", unsafe_allow_html=True)
-    st.dataframe(faixas.rename(columns={"serie": "Ano escolar"}), width="stretch", hide_index=True)
-    if not compacto:
-        rodape(dataframe)
-
-
 def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
     cabecalho("Seção 5.3", "Frequência de utilização de IA por diferentes anos de ensino", "Cruzamento da frequência de utilização de IA (pergunta 1) com a etapa de ensino dos estudantes.", compacto=compacto)
     base = base_cruzamentos(dataframe)
@@ -992,7 +966,7 @@ Relatório consolidado | Gerado em {datetime.now():%d/%m/%Y %H:%M}
 {TITULO_TCC}
 {SUBTITULO_TCC}
 
-Autores: {AUTORES.replace(' · ', ' e ')}
+Autores: {', '.join(AUTORES.split(' · ')[:-1])} e {AUTORES.split(' · ')[-1]}
 
 INDICADORES GERAIS
 Participantes: {len(dataframe)}
@@ -1058,13 +1032,47 @@ def pagina_cruzamentos(dataframe: pd.DataFrame) -> None:
             pagina(dataframe, compacto=True)
 
 
-def pagina_dados(dataframe: pd.DataFrame) -> None:
-    cabecalho("Seção 5.1", "Dados e metodologia", "Como as respostas foram tratadas e onde baixar os resultados.")
-    tratamento, exportacao = st.tabs(["5.1 Tratamento dos dados", "Exportação"])
-    with tratamento:
-        pagina_tratamento(dataframe, compacto=True)
-    with exportacao:
-        pagina_exportacao(dataframe, compacto=True)
+def pagina_sobre(dataframe: pd.DataFrame) -> None:
+    cabecalho("TCC · 2026", "Sobre a pesquisa")
+    st.markdown(f'''<div class="sobre-capa"><h2>{TITULO_TCC}</h2><div class="sub">{SUBTITULO_TCC}</div>
+        <div class="meta">{AUTORES}</div><div class="meta">{CURSO} · {INSTITUICAO}</div></div>''', unsafe_allow_html=True)
+
+    n, escolas = len(dataframe), dataframe["escola"].nunique()
+    fichas = [
+        ("Tipo de estudo", "Estudo de caso exploratório", "Abordagem qualiquantitativa."),
+        ("Amostra", f"{n} estudantes · {escolas} escolas", "Escolas estaduais de Curitiba com IDEB acima da média estadual; 7 visitadas."),
+        ("Coleta", "Questionário com 8 perguntas", "Google Forms por QR Code ou registro manual, no 2º semestre de 2026."),
+        ("Análise", "Frequências e cruzamentos", "Estatística descritiva, sem relação de causa e efeito."),
+    ]
+    for coluna, (rotulo, valor, detalhe) in zip(st.columns(4), fichas):
+        with coluna:
+            st.markdown(f'<div class="info"><div class="rot">{rotulo}</div><div class="val">{valor}</div><div class="det">{detalhe}</div></div>', unsafe_allow_html=True)
+
+    arquivo = Path(__file__).with_name("Total_master.xlsx")
+    alteracoes = comparar_abas(str(arquivo), arquivo.stat().st_mtime, VERSAO_DADOS) if arquivo.exists() else []
+    padronizadas = sum(quantidade for _, quantidade in alteracoes)
+    st.markdown('<div class="bloco-titulo">Como os dados foram tratados · seção 5.1</div>', unsafe_allow_html=True)
+    passos = [
+        ("Reunião das respostas", "Formulário eletrônico e registros manuais numa única planilha."),
+        ("Correção e padronização", f"{padronizadas} respostas padronizadas, sem mudar a categoria." if padronizadas else "Correção de inconsistências de preenchimento."),
+        ("Unificação de grafias", "“Não utilizo” e nomes das escolas escritos de um só jeito."),
+        ("Novas colunas", "Etapa de ensino, faixa etária estimada e classe de frequência de uso."),
+    ]
+    for coluna, (numero, (titulo, detalhe)) in zip(st.columns(4), enumerate(passos, start=1)):
+        with coluna:
+            st.markdown(f'<div class="passo"><span class="num">{numero}</span><div class="tit">{titulo}</div><div class="det">{detalhe}</div></div>', unsafe_allow_html=True)
+
+    faixas = dataframe.groupby("serie").size().rename("Respondentes").reset_index()
+    faixas = faixas.assign(_ordem=faixas["serie"].map(ordem_serie)).sort_values("_ordem").drop(columns="_ordem")
+    faixas.insert(1, "Faixa etária", faixas["serie"].map(faixa_etaria))
+    faixas.insert(2, "Etapa", faixas["serie"].map(lambda valor: "Ensino Médio" if "medio" in normalizar_nome(valor) else "Ensino Fundamental"))
+    st.markdown("<div style='height:.8rem'></div>", unsafe_allow_html=True)
+    with st.expander("Ver classificação por ano escolar e faixa etária"):
+        st.dataframe(faixas.rename(columns={"serie": "Ano escolar"}), width="stretch", hide_index=True)
+
+    st.markdown('<div class="bloco-titulo">Código e downloads</div>', unsafe_allow_html=True)
+    st.link_button("Código-fonte no GitHub", "https://github.com/Lucascanto-s/TCC-", icon=":material/code:")
+    pagina_exportacao(dataframe, compacto=True)
 
 
 # -----------------------------------------------------------------------------
@@ -1074,7 +1082,7 @@ PAGINAS = {
     "Visão geral": ("speedometer2", pagina_visao_geral),
     "Perguntas e Respostas": ("chat-square-text", pagina_perguntas),
     "Cruzamentos": ("diagram-3", pagina_cruzamentos),
-    "Dados e metodologia": ("database", pagina_dados),
+    "Sobre a pesquisa": ("info-circle", pagina_sobre),
 }
 
 
