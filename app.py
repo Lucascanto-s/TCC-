@@ -98,6 +98,7 @@ st.markdown(
     .agradecimento .rot {{ color: #1D4ED8; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
     .agradecimento p {{ color: #1E293B; font-size: 1.05rem; line-height: 1.55; margin: .4rem 0 0; font-style: italic; }}
     .agradecimento .ass {{ color: #475569; font-size: .92rem; margin-top: .6rem; font-style: normal; }}
+    .bloco-desc {{ color: #64748B; font-size: .95rem; margin: -.5rem 0 .9rem; }}
     .bloco-titulo {{ color: #0F172A; font-size: 1.15rem; font-weight: 700; margin: 1.6rem 0 .7rem; }}
     .page-lead {{ color: #334155; font-size: 1.05rem; margin: -.4rem 0 1.2rem; max-width: 900px; }}
     .capa {{ background: linear-gradient(120deg, #0F172A 0%, #1E3A8A 100%); border-radius: 14px; padding: 2.2rem 2.4rem; color: #fff; margin-bottom: 1.4rem; }}
@@ -660,6 +661,11 @@ def grafico_rosca(resumo: pd.DataFrame, titulo: str, subtitulo: str, n: int) -> 
 FONTE_ECHARTS = "Segoe UI, Inter, Roboto, Helvetica Neue, Arial, sans-serif"
 
 
+def bloco(titulo: str, descricao: str) -> None:
+    """Título de bloco com uma descrição curta embaixo."""
+    st.markdown(f'<div class="bloco-titulo">{titulo}</div><div class="bloco-desc">{descricao}</div>', unsafe_allow_html=True)
+
+
 def titulo_html(titulo: str, subtitulo: str) -> None:
     st.markdown(f"<div class='grafico-titulo'><b>{titulo}</b><br><span style='color:#64748B'>{subtitulo}</span></div>", unsafe_allow_html=True)
 
@@ -754,6 +760,7 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
         resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
         titulo_html("Para que usam IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
         echarts_barras(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True, "Finalidade principal do uso de IA")
+    bloco("Perfil da amostra", "Distribuição dos participantes por etapa escolar e por instituição.")
     linha2 = st.columns(2, gap="large")
     with linha2[0]:
         resumo = resumo_perfil(dados, "etapa")
@@ -894,7 +901,7 @@ def comparar_abas(caminho: str, modificado_em: float, versao: int = VERSAO_DADOS
 
 
 def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3", "Frequência de utilização de IA por diferentes anos de ensino", "Mostra com que frequência os alunos do Ensino Fundamental e do Ensino Médio usam IA (Q1).", compacto=compacto)
+    cabecalho("Seção 5.3 · Uso por ano de ensino", "Frequência de utilização de IA por diferentes anos de ensino", "Mostra com que frequência os alunos do Ensino Fundamental e do Ensino Médio usam IA (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     uso = {etapa: percentual_uso_frequente(base.loc[base["etapa"] == etapa, "frequencia"]) for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -908,7 +915,7 @@ def pagina_secao_42(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.1", "Cruzamento entre a frequência do uso de IA e a finalidade principal de utilização escolar", "Mostra a principal finalidade de uso da IA (Q3) em cada nível de frequência de uso (Q1).", compacto=compacto)
+    cabecalho("Seção 5.3.1 · Uso × finalidade", "Cruzamento entre a frequência do uso de IA e a finalidade principal de utilização escolar", "Mostra a principal finalidade de uso da IA (Q3) em cada nível de frequência de uso (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     usuarios = base[base["freq"] != "Não utilizo"]
     geral = usuarios["fin"].value_counts()
@@ -920,7 +927,7 @@ def pagina_secao_421(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.2", "Frequência de utilização da inteligência artificial e percepção de dependência", "Mostra se os alunos sentem que a IA reduz o próprio raciocínio (Q7), conforme a frequência de uso (Q1).", compacto=compacto)
+    cabecalho("Seção 5.3.2 · Uso × dependência", "Frequência de utilização da inteligência artificial e percepção de dependência", "Mostra se os alunos sentem que a IA reduz o próprio raciocínio (Q7), conforme a frequência de uso (Q1).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     dependencia = {etapa: percentual_que_comeca(base.loc[base["etapa"] == etapa, "pensamento"], "sim", "um_pouco") for etapa in ETAPAS}
     for coluna, etapa in zip(st.columns(2), ETAPAS):
@@ -935,7 +942,7 @@ def pagina_secao_422(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.3.3", "Percentual da frequência de uso de IA em relação à idade dos alunos entrevistados", "Mostra como a frequência de uso de IA muda entre as faixas etárias, estimadas pelo ano escolar.", compacto=compacto)
+    cabecalho("Seção 5.3.3 · Uso × idade", "Percentual da frequência de uso de IA em relação à idade dos alunos entrevistados", "Mostra como a frequência de uso de IA muda entre as faixas etárias, estimadas pelo ano escolar.", compacto=compacto)
     base = dataframe.assign(classe=classe_frequencia(dataframe["frequencia"]), faixa=dataframe["serie"].map(faixa_etaria))
     contagem = pd.crosstab(base["faixa"], base["classe"])
     percentuais = contagem.div(contagem.sum(axis=1), axis=0) * 100
@@ -964,7 +971,7 @@ def pagina_secao_533(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 
 def pagina_secao_423(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.4", "Relação entre a reação dos professores e a proposição de atividades envolvendo IA", "Mostra com que frequência os professores pediram atividades com IA (Q6), conforme a reação deles ao uso de IA (Q5).", compacto=compacto)
+    cabecalho("Seção 5.4 · Professores × atividades", "Relação entre a reação dos professores e a proposição de atividades envolvendo IA", "Mostra com que frequência os professores pediram atividades com IA (Q6), conforme a reação deles ao uso de IA (Q5).", compacto=compacto)
     base = base_cruzamentos(dataframe)
     proibem = base[base["reacao"] == ORDEM_REACAO[0]]["ativ"]
     incentivam = base[base["reacao"] == ORDEM_REACAO[-1]]["ativ"]
@@ -994,7 +1001,7 @@ PROFICIENCIA = {
 
 
 def pagina_proficiencia(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Seção 5.5", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar", "Compara o uso semanal das plataformas do Estado (Q4) com a proficiência de cada escola em Língua Portuguesa e Matemática.", compacto=compacto)
+    cabecalho("Seção 5.5 · Redação Paraná e proficiência", "Análise exploratória entre a utilização da Redação Paraná e os indicadores de proficiência escolar", "Compara o uso semanal das plataformas do Estado (Q4) com a proficiência de cada escola em Língua Portuguesa e Matemática.", compacto=compacto)
     controles = st.columns(2)
     with controles[0]:
         etapa = st.radio("Etapa", ETAPAS, horizontal=True)
@@ -1087,7 +1094,8 @@ def pdf_graficos(dataframe: pd.DataFrame) -> bytes | None:
 
 
 def pagina_exportacao(dataframe: pd.DataFrame, compacto: bool = False) -> None:
-    cabecalho("Material de apoio", "Exportação", "Baixe os resultados para anexar ao TCC ou usar nos slides.", compacto=compacto)
+    if not compacto:
+        cabecalho("Material de apoio", "Exportação")
     colunas = st.columns(3)
     with colunas[0]:
         st.download_button("Relatório (TXT)", relatorio_texto(dataframe), file_name="relatorio_eduia_analytics.txt", mime="text/plain", width="stretch")
@@ -1111,7 +1119,7 @@ def pagina_exportacao(dataframe: pd.DataFrame, compacto: bool = False) -> None:
 
 def pagina_cruzamentos(dataframe: pd.DataFrame) -> None:
     cabecalho("03 / 04 · Capítulo 5", "Cruzamentos", "Escolha a análise nas abas. A numeração segue as seções do TCC.")
-    abas = st.tabs(["5.3 Etapa de ensino", "5.3.1 Finalidade", "5.3.2 Dependência", "5.3.3 Idade", "5.4 Professores", "5.5 Proficiência"])
+    abas = st.tabs(["5.3 Uso por ano de ensino", "5.3.1 Uso × finalidade", "5.3.2 Uso × dependência", "5.3.3 Uso × idade", "5.4 Professores × atividades", "5.5 Redação Paraná e proficiência"])
     for aba, pagina in zip(abas, [pagina_secao_42, pagina_secao_421, pagina_secao_422, pagina_secao_533, pagina_secao_423, pagina_proficiencia]):
         with aba:
             pagina(dataframe, compacto=True)
@@ -1137,7 +1145,7 @@ def pagina_sobre(dataframe: pd.DataFrame) -> None:
     arquivo = Path(__file__).with_name("Total_master.xlsx")
     alteracoes = comparar_abas(str(arquivo), arquivo.stat().st_mtime, VERSAO_DADOS) if arquivo.exists() else []
     padronizadas = sum(quantidade for _, quantidade in alteracoes)
-    st.markdown('<div class="bloco-titulo">Como os dados foram tratados · seção 5.1</div>', unsafe_allow_html=True)
+    bloco("Tratamento dos dados · seção 5.1", "Etapas aplicadas às respostas antes das análises.")
     passos = [
         ("Reunião das respostas", "Formulário eletrônico e registros manuais numa única planilha."),
         ("Correção e padronização", f"{padronizadas} respostas padronizadas, sem mudar a categoria." if padronizadas else "Correção de inconsistências de preenchimento."),
@@ -1156,7 +1164,7 @@ def pagina_sobre(dataframe: pd.DataFrame) -> None:
     with st.expander("Ver classificação por ano escolar e faixa etária"):
         st.dataframe(faixas.rename(columns={"serie": "Ano escolar"}), width="stretch", hide_index=True)
 
-    st.markdown('<div class="bloco-titulo">Código e downloads</div>', unsafe_allow_html=True)
+    bloco("Exportação e código-fonte", "Baixe os resultados em relatório, planilha ou PDF, ou acesse o código no GitHub.")
     st.link_button("Código-fonte no GitHub", "https://github.com/Lucascanto-s/TCC-", icon=":material/code:")
     pagina_exportacao(dataframe, compacto=True)
     if AGRADECIMENTO:
