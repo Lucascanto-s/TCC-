@@ -1160,6 +1160,12 @@ def pagina_sobre(dataframe: pd.DataFrame) -> None:
         <div class="meta">{AUTORES}</div><div class="meta">Orientador: {ORIENTADOR}</div><div class="meta">{CURSO} · {INSTITUICAO}</div>
         <div class="chips">{"".join(f'<span class="chip">{palavra}</span>' for palavra in PALAVRAS_CHAVE)}</div></div>''', unsafe_allow_html=True)
 
+    arquivo_tcc = Path(__file__).with_name("docs") / "TCC.pdf"
+    if arquivo_tcc.exists():
+        st.download_button("Baixar o TCC completo (PDF)", arquivo_tcc.read_bytes(), file_name="TCC_Impactos_da_IA_no_Desempenho_Escolar.pdf",
+                           mime="application/pdf", icon=":material/download:", type="primary")
+        st.markdown("<div style='height:.6rem'></div>", unsafe_allow_html=True)
+
     n, escolas = len(dataframe), dataframe["escola"].nunique()
     fichas = [
         ("Tipo de estudo", "Estudo de caso exploratório", "Abordagem qualiquantitativa."),
