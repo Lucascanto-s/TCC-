@@ -685,7 +685,7 @@ def echarts_barras(resumo: pd.DataFrame, cores: list[str], altura: int, horizont
     if horizontal:
         eixo_categoria.update({"inverse": True})
         eixo_categoria["axisLabel"].update({"width": 95 if estreito else 150, "overflow": "break", "lineHeight": 16})
-    serie = {"type": "bar", "data": dados, "barWidth": "56%", "showBackground": True,
+    serie = {"type": "bar", "data": dados, "barWidth": "56%", "barMaxWidth": 64, "showBackground": True,
              "backgroundStyle": {"color": "#F1F5F9", "borderRadius": raio},
              "label": {"show": True, "position": "right" if horizontal else "top", "color": "#0F172A", "fontWeight": "bold",
                        "fontSize": 12 if estreito else 13, "fontFamily": FONTE_ECHARTS, "lineHeight": 17},
