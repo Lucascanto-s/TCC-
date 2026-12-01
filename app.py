@@ -733,38 +733,38 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
 
     usam = 100 - percentual_que_comeca(dados["frequencia"], "nao_utilizo")
     medidores = [
-        ("Usam IA 3 ou mais vezes por semana", percentual_uso_frequente(dados["frequencia"]), "#60A5FA"),
-        ("Reconhecem algum grau de dependência", percentual_que_comeca(dados["pensamento"], "sim", "um_pouco"), "#FBBF24"),
-        ("Dizem que os professores proíbem a IA", percentual_que_comeca(dados["reacao_professor"], "proibem"), "#F87171"),
+        ("Usam IA 3 ou mais vezes na semana", percentual_uso_frequente(dados["frequencia"]), "#60A5FA"),
+        ("Sentem que a IA atrapalha o próprio raciocínio", percentual_que_comeca(dados["pensamento"], "sim", "um_pouco"), "#FBBF24"),
+        ("Dizem que o professor proíbe a IA", percentual_que_comeca(dados["reacao_professor"], "proibem"), "#F87171"),
     ]
     barras = "".join(f'<div><div class="meter-top"><span>{rotulo}</span><b>{pct(valor)}</b></div>'
                      f'<div class="meter-bar"><i style="width:{valor:.2f}%;background:{cor}"></i></div></div>' for rotulo, valor, cor in medidores)
     recorte = "" if escola == "Todas" else f" · {nome_escola(escola)}"
     recorte += "" if etapa == "Todas" else f" · {etapa}"
     st.markdown(f'<div class="hero"><div class="hero-main"><div class="hero-eyebrow">{n} estudantes · {dados["escola"].nunique()} escolas estaduais · Curitiba – PR{recorte}</div>'
-                f'<div class="hero-num">{pct(usam)}</div><div class="hero-txt">dos estudantes usam ferramentas de IA nos estudos</div></div>'
+                f'<div class="hero-num">{pct(usam)}</div><div class="hero-txt">dos alunos já usam IA para estudar</div></div>'
                 f'<div class="hero-side">{barras}</div></div>', unsafe_allow_html=True)
 
     altura = 360
     linha1 = st.columns(2, gap="large")
     with linha1[0]:
-        resumo, _ = resumir_pergunta(dados, "pergunta_1")
-        titulo_html("Com que frequência usam IA", f"Q1 · {subtitulo_amostra(n)}")
-        barras_visao(resumo, [CORES_FREQUENCIA.get(resposta, COR_BASE) for resposta in resumo["resposta"]], altura, False)
+        resumo, _ = resumir_pergunta(dados, "pergunta_8")
+        titulo_html("IA ou professor: quem explica melhor?", f"Q8 · {subtitulo_amostra(n)}")
+        barras_visao(resumo, cores_destaque(resumo), altura, False)
     with linha1[1]:
         resumo, _ = resumir_pergunta(dados, "pergunta_3")
         resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
-        titulo_html("Para que usam IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
+        titulo_html("Para que os alunos usam a IA", f"Q3 · finalidade principal · {subtitulo_amostra(n)}")
         barras_visao(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True)
-    bloco("Perfil da amostra", "Distribuição dos participantes por etapa escolar e por instituição.")
+    bloco("Perfil da amostra", "Quem respondeu a pesquisa: em que ano estão e de qual escola são.")
     linha2 = st.columns(2, gap="large")
     with linha2[0]:
         resumo = resumo_perfil(dados, "etapa")
-        titulo_html("Participantes por etapa escolar", f"Seção 4.1 · {subtitulo_amostra(n)}")
+        titulo_html("Em que ano estão", f"Seção 4.1 · {subtitulo_amostra(n)}")
         barras_visao(resumo, [COR_DESTAQUE] * len(resumo), altura, False)
     with linha2[1]:
         resumo = resumo_perfil(dados, "escola")
-        titulo_html("Participantes por instituição", f"Seção 4.1 · {subtitulo_amostra(n)}")
+        titulo_html("De qual escola são", f"Seção 4.1 · {subtitulo_amostra(n)}")
         barras_visao(resumo, [COLORS["purple"]] * len(resumo), altura, True)
     if dados["escola"].str.contains("Getúlio").any():
         st.caption("C. E. Getúlio Vargas: estudantes abordados perto de outra escola participante, sem visita à instituição.")
