@@ -774,16 +774,6 @@ def pagina_visao_geral(dataframe: pd.DataFrame) -> None:
                 f'<div class="hero-side">{barras}</div></div>', unsafe_allow_html=True)
 
     altura = 360
-    linha1 = st.columns(2, gap="large")
-    with linha1[0]:
-        resumo, _ = resumir_pergunta(dados, "pergunta_8")
-        titulo_html("IA ou professor: quem explica melhor?", f"Q8 · “{texto_pergunta('pergunta_8')}” · {subtitulo_amostra(n)}")
-        barras_visao(resumo, cores_destaque(resumo), altura, False)
-    with linha1[1]:
-        resumo, _ = resumir_pergunta(dados, "pergunta_3")
-        resumo = resumo.sort_values("quantidade", ascending=False).reset_index(drop=True)
-        titulo_html("Para que os alunos usam a IA", f"Q3 · “{texto_pergunta('pergunta_3')}” · {subtitulo_amostra(n)}")
-        barras_visao(resumo, [COR_DESTAQUE] + [COR_BASE] * (len(resumo) - 1), altura, True)
     bloco("Perfil da amostra", "Quem respondeu a pesquisa: em que ano estão e de qual escola são.")
     linha2 = st.columns(2, gap="large")
     with linha2[0]:
@@ -1234,10 +1224,9 @@ def main() -> None:
             },
         )
         st.divider()
-        modo_apresentacao = st.toggle("Modo apresentação", value=True, help="Esconde notas e rodapés e aumenta o espaço dos gráficos.")
         st.caption(f"TCC · {CURSO}")
-    if modo_apresentacao:
-        st.markdown("<style>.page-lead, .rodape, [data-testid='stCaptionContainer'] { display: none !important; } .block-container { padding-top: 3rem; max-width: 100%; }</style>", unsafe_allow_html=True)
+    # modo apresentação sempre ligado: sem notas e rodapés, gráficos com mais espaço
+    st.markdown("<style>.page-lead, .rodape, [data-testid='stCaptionContainer'] { display: none !important; } .block-container { padding-top: 3rem; max-width: 100%; }</style>", unsafe_allow_html=True)
     dataframe = carregar_dados()
     PAGINAS[pagina][1](dataframe)
 
